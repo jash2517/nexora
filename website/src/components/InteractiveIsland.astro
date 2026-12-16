@@ -1,0 +1,911 @@
+<section id="features" class="band band--themed">
+  <div class="container two-col">
+    <!-- Left Column: Real Interactive Expanded Island Simulation -->
+    <div class="island-stage reveal">
+      <div class="stage-theme-glow" aria-hidden="true"></div>
+      <canvas id="nexora-island-aura" class="island-aura" aria-hidden="true"></canvas>
+
+      <div id="demo-island-shell" class="island-shell" data-material="solid" role="region" aria-label="Interactive Nexora Dynamic Island Demo">
+        <!-- Fixed Header (outside horizontal viewport) -->
+        <div class="island-header">
+          <span id="demo-page-title" class="island-page-title">Media</span>
+          <button id="demo-settings-btn" class="island-gear-btn" type="button" title="Jump to Theme & Material Studio" aria-label="Nexora Settings">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Single Clipped Viewport -->
+        <div class="island-viewport">
+          <!-- Page 1: Media -->
+          <div class="island-page is-active" data-page="media">
+            <div class="media-row">
+              <div class="album-art" id="demo-album-art" aria-hidden="true">
+                <div class="album-sun"></div>
+                <div class="album-grid"></div>
+              </div>
+              <div class="media-meta">
+                <div id="demo-track-title" class="media-title">Midnight City</div>
+                <div id="demo-track-artist" class="media-artist">M83</div>
+              </div>
+              <div class="media-controls">
+                <button id="demo-prev-track" type="button" class="transport-btn" aria-label="Previous track">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+                </button>
+                <button id="demo-play-pause" type="button" class="transport-btn transport-btn--main" aria-label="Play or Pause">
+                  <svg id="demo-play-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M8 5v14l11-7z"/></svg>
+                  <svg id="demo-pause-icon" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+                </button>
+                <button id="demo-next-track" type="button" class="transport-btn" aria-label="Next track">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="seek-row">
+              <span id="demo-elapsed" class="seek-time">1:18</span>
+              <input id="demo-seek-bar" class="island-range" type="range" min="0" max="243" value="78" aria-label="Playback position" />
+              <span id="demo-duration" class="seek-time">4:03</span>
+            </div>
+          </div>
+
+          <!-- Page 2: Volume -->
+          <div class="island-page" data-page="volume" hidden>
+            <div class="vol-header">
+              <div>
+                <div class="vol-device">Speakers (Realtek High Definition Audio)</div>
+                <div class="vol-sub">Shared Windows Core Audio Lease</div>
+              </div>
+              <div id="demo-vol-pct" class="vol-readout">68%</div>
+            </div>
+            <div class="vol-slider-row">
+              <button id="demo-mute-btn" type="button" class="mini-pill-btn" aria-label="Toggle Mute">Mute</button>
+              <input id="demo-vol-slider" class="island-range" type="range" min="0" max="100" value="68" aria-label="Output Volume" />
+            </div>
+          </div>
+
+          <!-- Page 3: System Stats -->
+          <div class="island-page" data-page="stats" hidden>
+            <div class="stats-grid">
+              <div class="stat-cell">
+                <span class="stat-label">CPU</span>
+                <span id="demo-cpu-val" class="stat-value">14%</span>
+                <div class="stat-track"><div id="demo-cpu-bar" class="stat-fill" style="width:14%"></div></div>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">MEMORY</span>
+                <span class="stat-value">7.4 / 16 GB</span>
+                <div class="stat-track"><div class="stat-fill" style="width:46%"></div></div>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">BATTERY</span>
+                <span class="stat-value">88% AC</span>
+                <div class="stat-track"><div class="stat-fill" style="width:88%"></div></div>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">NET</span>
+                <span id="demo-net-val" class="stat-value">1.2 MB/s</span>
+                <div class="stat-track"><div class="stat-fill" style="width:28%"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 4: Quick Notes -->
+          <div class="island-page" data-page="note" hidden>
+            <div class="notes-top">
+              <span class="notes-hint">500 ms debounced local scratchpad</span>
+              <span id="demo-note-status" class="notes-status">Saved locally</span>
+            </div>
+            <textarea id="demo-note-input" class="notes-editor" rows="3" placeholder="Type a quick note right here inside the island..." aria-label="Quick Notes editor"></textarea>
+          </div>
+
+          <!-- Page 5: Nexora AI -->
+          <div class="island-page" data-page="assistant" hidden>
+            <div class="ai-top">
+              <span id="demo-ai-badge" class="ai-badge">Disconnected · Zero background traffic</span>
+              <div class="ai-mode-switch">
+                <button type="button" class="ai-chip is-selected" data-ai-mode="off">Off</button>
+                <button type="button" class="ai-chip" data-ai-mode="groq">BYOK Groq</button>
+                <button type="button" class="ai-chip" data-ai-mode="ollama">Local Llama</button>
+              </div>
+            </div>
+            <div id="demo-ai-output" class="ai-body">Configure BYOK (Groq / Gemini) in Windows DPAPI Vault or connect Local Llama (llama3.3:70b).</div>
+          </div>
+        </div>
+
+        <!-- Fixed Footer Dock -->
+        <div class="island-footer">
+          <button id="demo-nav-prev" type="button" class="dock-arrow" aria-label="Previous module">‹</button>
+          <div class="dock-icons" role="tablist" aria-label="Default Nexora modules">
+            <button type="button" class="dock-btn is-selected" data-tab="media" title="Media Player" aria-label="Media Player" aria-selected="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </button>
+            <button type="button" class="dock-btn" data-tab="volume" title="Volume Control" aria-label="Volume Control" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </button>
+            <button type="button" class="dock-btn" data-tab="stats" title="System Stats" aria-label="System Stats" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </button>
+            <button type="button" class="dock-btn" data-tab="note" title="Quick Notes" aria-label="Quick Notes" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            </button>
+            <button type="button" class="dock-btn" data-tab="assistant" title="Nexora AI Assistant" aria-label="Nexora AI Assistant" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+            </button>
+          </div>
+          <button id="demo-nav-next" type="button" class="dock-arrow" aria-label="Next module">›</button>
+        </div>
+      </div>
+
+      <div class="try-hint">Interactive preview · Click tabs, skip songs, drag volume, or type in Quick Notes</div>
+    </div>
+
+    <!-- Right Column: Editorial Copy -->
+    <div class="reveal" style="transition-delay: 90ms;">
+      <span class="eyebrow">/ FOCUS WITHOUT FRICTION</span>
+      <h2 class="section-title">Stay in<br />your flow.</h2>
+      <p class="body-copy">
+        Control playback, check system stats, capture quick notes and ask your own AI — all from one fluid island.
+      </p>
+
+      <div class="optional-drawer">
+        <button id="toggle-optional-list" type="button" class="btn-ghost" aria-expanded="false">
+          <span id="optional-toggle-label">Explore all 13 capabilities + Settings</span>
+          <span aria-hidden="true">↗</span>
+        </button>
+        <div id="optional-capabilities-panel" class="optional-panel" hidden>
+          <p class="optional-copy">
+            <strong>5 defaults enabled out of the box:</strong> Media (SMTC), Volume (Core Audio), System Stats, Quick Notes, and AI Assistant.
+          </p>
+          <p class="optional-copy">
+            <strong>8 optional modules in Settings (disabled uses zero RAM/CPU):</strong> Screen Color Picker, File Tray + QR LAN Share, Smart Clipboard Manager, Pomodoro Focus Timer, Tasks & Reminders, Habits & Water, plus opt-in Developer Mode (AI Usage Monitor & Mini Dev Dashboard).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .island-stage {
+    position: relative;
+    padding: 36px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .island-aura {
+    position: absolute;
+    inset: -32px -24px;
+    width: calc(100% + 48px);
+    height: calc(100% + 64px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .island-shell {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 470px;
+    border-radius: 34px;
+    padding: 16px 20px 14px 20px;
+    background: var(--island-shell-bg);
+    border: 1px solid var(--island-border);
+    transition: background 0.28s ease, border-color 0.28s ease, backdrop-filter 0.28s ease;
+  }
+
+  .island-shell[data-material='frosted'] {
+    background: rgba(24, 26, 33, 0.72);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    border-color: rgba(255, 255, 255, 0.2);
+  }
+
+  .island-shell[data-material='hybrid'] {
+    background: linear-gradient(180deg, #000000 0%, #07070b 44%, rgba(30, 22, 54, 0.78) 100%);
+    backdrop-filter: blur(18px);
+    border-color: rgba(128, 82, 255, 0.42);
+  }
+
+  .island-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .island-page-title {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    color: var(--color-bone-white);
+  }
+
+  .island-gear-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--color-bone-white);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.16s ease, color 0.16s ease;
+  }
+
+  .island-gear-btn:hover {
+    border-color: var(--island-accent);
+    color: var(--island-accent);
+  }
+
+  .island-viewport {
+    min-height: 112px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 2px 10px 2px;
+  }
+
+  .media-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .album-art {
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, #2d1457 0%, #7c3aed 48%, #f59e0b 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+
+  .album-sun {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    left: 13px;
+    top: 8px;
+    background: linear-gradient(180deg, #ffb829 0%, #fb7185 100%);
+  }
+
+  .album-grid {
+    position: absolute;
+    inset: 28px 0 0 0;
+    background: repeating-linear-gradient(
+      90deg,
+      rgba(128, 82, 255, 0.45) 0 1px,
+      transparent 1px 7px
+    );
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .media-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .media-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .media-artist {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-ash-gray);
+  }
+
+  .media-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .transport-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: var(--color-bone-white);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.16s ease;
+  }
+
+  .transport-btn:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .transport-btn--main {
+    width: 34px;
+    height: 34px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .seek-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .seek-time {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--color-ash-gray);
+    font-variant-numeric: tabular-nums;
+    min-width: 28px;
+  }
+
+  .island-range {
+    flex: 1;
+    accent-color: var(--island-accent);
+    height: 4px;
+    cursor: pointer;
+  }
+
+  .vol-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+
+  .vol-device {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff;
+  }
+
+  .vol-sub {
+    font-size: 11px;
+    color: var(--color-ash-gray);
+  }
+
+  .vol-readout {
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--island-accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .vol-slider-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .mini-pill-btn {
+    border-radius: 9999px;
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }
+
+  .mini-pill-btn.is-muted {
+    background: var(--island-accent);
+    border-color: var(--island-accent);
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 16px;
+  }
+
+  .stat-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    color: var(--color-ash-gray);
+  }
+
+  .stat-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-track {
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+  }
+
+  .stat-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--island-accent);
+    transition: width 0.35s ease;
+  }
+
+  .notes-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+
+  .notes-hint {
+    font-size: 11px;
+    color: var(--color-ash-gray);
+  }
+
+  .notes-status {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--island-accent);
+  }
+
+  .notes-editor {
+    width: 100%;
+    resize: none;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.04);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 400;
+    padding: 8px 10px;
+    line-height: 1.4;
+  }
+
+  .ai-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .ai-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--color-saffron-spark);
+  }
+
+  .ai-mode-switch {
+    display: inline-flex;
+    gap: 4px;
+  }
+
+  .ai-chip {
+    border-radius: 9999px;
+    padding: 4px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--color-silver-mist);
+  }
+
+  .ai-chip.is-selected {
+    background: var(--island-accent);
+    border-color: var(--island-accent);
+    color: #ffffff;
+  }
+
+  .ai-body {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--color-silver-mist);
+    line-height: 1.45;
+  }
+
+  /* Footer dock */
+  .island-footer {
+    margin-top: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .dock-arrow {
+    width: 26px;
+    height: 26px;
+    border-radius: 99px;
+    border: none;
+    background: transparent;
+    color: var(--color-ash-gray);
+    font-size: 18px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dock-arrow:hover {
+    color: #ffffff;
+  }
+
+  .dock-icons {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dock-btn {
+    width: 34px;
+    height: 28px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-ash-gray);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  }
+
+  .dock-btn:hover {
+    color: #ffffff;
+  }
+
+  .dock-btn.is-selected {
+    background: var(--island-accent-soft);
+    border-color: var(--island-accent);
+    color: #ffffff;
+  }
+
+  .try-hint {
+    position: relative;
+    z-index: 2;
+    margin-top: 14px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-ash-gray);
+    text-align: center;
+  }
+
+  .optional-drawer {
+    margin-top: 24px;
+  }
+
+  .optional-panel {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  .optional-copy {
+    margin: 0 0 10px 0;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--color-silver-mist);
+    line-height: 1.55;
+  }
+
+  .optional-copy strong {
+    color: var(--color-bone-white);
+    font-weight: 600;
+  }
+</style>
+
+<script>
+  const titles: Record<string, string> = {
+    media: 'Media',
+    volume: 'Volume',
+    stats: 'System Stats',
+    note: 'Quick Notes',
+    assistant: 'Nexora AI'
+  };
+  const order = ['media', 'volume', 'stats', 'note', 'assistant'];
+  const tracks = [
+    { title: 'Midnight City', artist: 'M83', duration: 243, bg: 'linear-gradient(145deg, #2d1457 0%, #7c3aed 48%, #f59e0b 100%)' },
+    { title: 'Ambient Horizon', artist: 'Nexora Sound', duration: 194, bg: 'linear-gradient(145deg, #064e3b 0%, #10b981 55%, #38bdf8 100%)' },
+    { title: 'Resonance', artist: 'HOME', duration: 212, bg: 'linear-gradient(145deg, #7c2d12 0%, #e11d48 52%, #8052ff 100%)' }
+  ];
+
+  let activeTabIdx = 0;
+  let trackIdx = 0;
+  let isPlaying = true;
+  let elapsed = 78;
+  let volume = 68;
+  let isMuted = false;
+
+  const pageTitleEl = document.getElementById('demo-page-title');
+  const pages = document.querySelectorAll<HTMLElement>('.island-page');
+  const dockBtns = document.querySelectorAll<HTMLButtonElement>('.dock-btn');
+  const prevBtn = document.getElementById('demo-nav-prev');
+  const nextBtn = document.getElementById('demo-nav-next');
+
+  function formatSec(sec: number) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
+  function selectTab(idx: number) {
+    activeTabIdx = (idx + order.length) % order.length;
+    const id = order[activeTabIdx];
+    if (pageTitleEl) pageTitleEl.textContent = titles[id];
+    pages.forEach((p) => {
+      const match = p.dataset.page === id;
+      p.hidden = !match;
+    });
+    dockBtns.forEach((b) => {
+      const match = b.dataset.tab === id;
+      b.classList.toggle('is-selected', match);
+      b.setAttribute('aria-selected', match ? 'true' : 'false');
+    });
+  }
+
+  dockBtns.forEach((b, i) => b.addEventListener('click', () => selectTab(i)));
+  prevBtn?.addEventListener('click', () => selectTab(activeTabIdx - 1));
+  nextBtn?.addEventListener('click', () => selectTab(activeTabIdx + 1));
+
+  document.getElementById('demo-settings-btn')?.addEventListener('click', () => {
+    document.getElementById('themes')?.scrollIntoView({ behavior: 'smooth' });
+  });
+
+  // Media Player logic + cross-section pill sync
+  const titleEl = document.getElementById('demo-track-title');
+  const artistEl = document.getElementById('demo-track-artist');
+  const artEl = document.getElementById('demo-album-art');
+  const elapsedEl = document.getElementById('demo-elapsed');
+  const durationEl = document.getElementById('demo-duration');
+  const seekBar = document.getElementById('demo-seek-bar') as HTMLInputElement | null;
+  const playIcon = document.getElementById('demo-play-icon');
+  const pauseIcon = document.getElementById('demo-pause-icon');
+
+  function emitMediaSync() {
+    const t = tracks[trackIdx];
+    window.dispatchEvent(new CustomEvent('nexora:media', {
+      detail: { title: t.title, artist: t.artist, isPlaying, remainingSec: Math.max(0, t.duration - elapsed) }
+    }));
+  }
+
+  function renderMedia() {
+    const t = tracks[trackIdx];
+    if (titleEl) titleEl.textContent = t.title;
+    if (artistEl) artistEl.textContent = t.artist;
+    if (artEl) artEl.style.background = t.bg;
+    if (durationEl) durationEl.textContent = formatSec(t.duration);
+    if (elapsedEl) elapsedEl.textContent = formatSec(elapsed);
+    if (seekBar) {
+      seekBar.max = String(t.duration);
+      seekBar.value = String(elapsed);
+    }
+    if (playIcon) playIcon.style.display = isPlaying ? 'none' : 'block';
+    if (pauseIcon) pauseIcon.style.display = isPlaying ? 'block' : 'none';
+    emitMediaSync();
+  }
+
+  document.getElementById('demo-play-pause')?.addEventListener('click', () => {
+    isPlaying = !isPlaying;
+    renderMedia();
+  });
+
+  document.getElementById('demo-next-track')?.addEventListener('click', () => {
+    trackIdx = (trackIdx + 1) % tracks.length;
+    elapsed = 12;
+    isPlaying = true;
+    renderMedia();
+  });
+
+  document.getElementById('demo-prev-track')?.addEventListener('click', () => {
+    trackIdx = (trackIdx - 1 + tracks.length) % tracks.length;
+    elapsed = 0;
+    isPlaying = true;
+    renderMedia();
+  });
+
+  seekBar?.addEventListener('input', () => {
+    elapsed = Number(seekBar.value);
+    if (elapsedEl) elapsedEl.textContent = formatSec(elapsed);
+    emitMediaSync();
+  });
+
+  window.addEventListener('nexora:pill-toggle-play', () => {
+    isPlaying = !isPlaying;
+    renderMedia();
+  });
+
+  window.addEventListener('nexora:media-action', (e) => {
+    const action = (e as CustomEvent<{ action: string }>).detail.action;
+    if (action === 'toggle') {
+      isPlaying = !isPlaying;
+    } else if (action === 'next') {
+      trackIdx = (trackIdx + 1) % tracks.length;
+      elapsed = 12;
+      isPlaying = true;
+    } else if (action === 'prev') {
+      trackIdx = (trackIdx - 1 + tracks.length) % tracks.length;
+      elapsed = 0;
+      isPlaying = true;
+    }
+    renderMedia();
+  });
+
+  window.addEventListener('nexora:select-tab', (e) => {
+    const tab = (e as CustomEvent<{ tab: string }>).detail.tab;
+    const found = order.indexOf(tab);
+    if (found >= 0) {
+      selectTab(found);
+      document.getElementById('features')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+
+  setInterval(() => {
+    if (isPlaying) {
+      elapsed += 1;
+      if (elapsed >= tracks[trackIdx].duration) {
+        trackIdx = (trackIdx + 1) % tracks.length;
+        elapsed = 0;
+      }
+      renderMedia();
+    }
+  }, 1000);
+
+  // Volume logic
+  const volSlider = document.getElementById('demo-vol-slider') as HTMLInputElement | null;
+  const volReadout = document.getElementById('demo-vol-pct');
+  const muteBtn = document.getElementById('demo-mute-btn');
+
+  function renderVolume() {
+    if (volReadout) volReadout.textContent = isMuted ? 'Muted' : `${volume}%`;
+    muteBtn?.classList.toggle('is-muted', isMuted);
+    if (muteBtn) muteBtn.textContent = isMuted ? 'Unmute' : 'Mute';
+  }
+
+  volSlider?.addEventListener('input', () => {
+    volume = Number(volSlider.value);
+    isMuted = volume === 0;
+    renderVolume();
+  });
+
+  muteBtn?.addEventListener('click', () => {
+    isMuted = !isMuted;
+    renderVolume();
+  });
+
+  // Subtle realistic stats tick
+  const cpuVal = document.getElementById('demo-cpu-val');
+  const cpuBar = document.getElementById('demo-cpu-bar');
+  const netVal = document.getElementById('demo-net-val');
+  setInterval(() => {
+    if (order[activeTabIdx] !== 'stats') return;
+    const cpu = 11 + Math.floor(Math.random() * 9);
+    const net = (0.6 + Math.random() * 1.4).toFixed(1);
+    if (cpuVal) cpuVal.textContent = `${cpu}%`;
+    if (cpuBar) cpuBar.style.width = `${cpu}%`;
+    if (netVal) netVal.textContent = `${net} MB/s`;
+  }, 1800);
+
+  // Quick Notes real localStorage 500 ms debounced save
+  const noteInput = document.getElementById('demo-note-input') as HTMLTextAreaElement | null;
+  const noteStatus = document.getElementById('demo-note-status');
+  const savedNote = localStorage.getItem('nexora-demo-note');
+  if (noteInput) {
+    noteInput.value = savedNote ?? 'Remember to enable Hide When Browsing Tabs if using ultra-dense Chrome tabs.';
+  }
+  let noteTimer: number | undefined;
+  noteInput?.addEventListener('input', () => {
+    if (noteStatus) noteStatus.textContent = 'Editing…';
+    window.clearTimeout(noteTimer);
+    noteTimer = window.setTimeout(() => {
+      localStorage.setItem('nexora-demo-note', noteInput.value);
+      if (noteStatus) noteStatus.textContent = 'Saved atomically';
+    }, 500);
+  });
+
+  // AI Assistant preview toggle
+  const aiBadge = document.getElementById('demo-ai-badge');
+  const aiOutput = document.getElementById('demo-ai-output');
+  const aiChips = document.querySelectorAll<HTMLButtonElement>('.ai-chip');
+  aiChips.forEach((chip) => {
+    chip.addEventListener('click', () => {
+      aiChips.forEach((c) => c.classList.remove('is-selected'));
+      chip.classList.add('is-selected');
+      const mode = chip.dataset.aiMode;
+      if (mode === 'groq') {
+        if (aiBadge) aiBadge.textContent = 'BYOK · Groq · llama-3.3-70b-versatile';
+        if (aiOutput) aiOutput.textContent = 'Ready to stream with your Groq API key stored in Windows DPAPI Vault. Zero default network traffic.';
+      } else if (mode === 'ollama') {
+        if (aiBadge) aiBadge.textContent = 'Local Llama · Ollama · llama3.3:70b';
+        if (aiOutput) aiOutput.textContent = 'Connected to loopback http://127.0.0.1:11434. Prompts never leave your Windows machine.';
+      } else {
+        if (aiBadge) aiBadge.textContent = 'Disconnected · Zero background traffic';
+        if (aiOutput) aiOutput.textContent = 'Configure BYOK (Groq / Gemini) in Windows DPAPI Vault or connect Local Llama (llama3.3:70b).';
+      }
+    });
+  });
+
+  // Optional 13 modules disclosure
+  const optBtn = document.getElementById('toggle-optional-list');
+  const optPanel = document.getElementById('optional-capabilities-panel');
+  optBtn?.addEventListener('click', () => {
+    if (!optPanel) return;
+    const next = optPanel.hidden;
+    optPanel.hidden = !next;
+    optBtn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  });
+
+  // Ambient aura around island
+  const aura = document.getElementById('nexora-island-aura') as HTMLCanvasElement | null;
+  if (aura) {
+    const actx = aura.getContext('2d');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const colors = ['#8052ff', '#ffb829', '#15846e', '#38bdf8', '#c084fc'];
+    const dots = Array.from({ length: 160 }, (_, idx) => {
+      const rNorm = ((idx * 37) % 100) / 100;
+      return {
+        a: (idx / 160) * Math.PI * 2,
+        r: 0.34 + rNorm * 0.13,
+        alpha: 0.55 - rNorm * 0.32,
+        s: 1.4 + (idx % 3) * 0.65,
+        c: colors[idx % colors.length],
+        sp: (idx % 2 === 0 ? 1 : -1) * (0.08 + (idx % 5) * 0.025)
+      };
+    });
+
+    const drawAura = (ms: number) => {
+      if (!actx) return;
+      const rect = aura.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (aura.width !== Math.floor(rect.width * dpr)) {
+        aura.width = Math.floor(rect.width * dpr);
+        aura.height = Math.floor(rect.height * dpr);
+      }
+      const w = rect.width;
+      const h = rect.height;
+      const t = ms * 0.0005;
+      actx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      actx.clearRect(0, 0, w, h);
+      for (const d of dots) {
+        const ang = d.a + (reduced ? 0 : t * d.sp);
+        const x = w * 0.5 + Math.cos(ang) * (w * d.r);
+        const y = h * 0.5 + Math.sin(ang) * (h * d.r);
+        actx.save();
+        actx.translate(x, y);
+        actx.rotate(ang);
+        actx.beginPath();
+        actx.moveTo(0, -d.s);
+        actx.lineTo(d.s * 0.86, d.s * 0.6);
+        actx.lineTo(-d.s * 0.86, d.s * 0.6);
+        actx.closePath();
+        actx.strokeStyle = d.c;
+        actx.globalAlpha = d.alpha;
+        actx.lineWidth = 1;
+        actx.stroke();
+        actx.restore();
+      }
+      if (!reduced) requestAnimationFrame(drawAura);
+    };
+    requestAnimationFrame(drawAura);
+  }
+
+  renderMedia();
+  renderVolume();
+</script>

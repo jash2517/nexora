@@ -1,0 +1,147 @@
+<section id="faq" class="band">
+  <div class="container two-col faq-grid">
+    <!-- Left Column -->
+    <div class="faq-intro reveal">
+      <span class="eyebrow">/ FAQ</span>
+      <h2 class="section-title">Common<br />Questions.</h2>
+      <p class="body-copy">Everything you need to know about Nexora.</p>
+    </div>
+
+    <!-- Right Column: Hairline Accordion Rows -->
+    <div class="faq-list reveal" style="transition-delay: 80ms;">
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          <span>Is Nexora free and open source?</span>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
+        <div class="faq-answer" hidden>
+          Yes. Nexora is 100% free and MIT open source. Every feature — Media, Volume, System Stats, Quick Notes, Color Picker, QR LAN Share, Clipboard, Pomodoro, Tasks, Habits, AI Assistant, and Themes — is included with zero paywalls or subscriptions.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          <span>Do I need an account or cloud subscription?</span>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
+        <div class="faq-answer" hidden>
+          No. Nexora is local-first with zero accounts, zero analytics, and zero background network calls by default. All settings, notes, and tasks live strictly on your Windows machine in <code>%APPDATA%\Nexora</code>.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          <span>Can I use my own AI key or Local Llama?</span>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
+        <div class="faq-answer" hidden>
+          Yes. AI Assistant starts disconnected and lets you pick <strong>BYOK Cloud</strong> (Groq defaulting to <code>llama-3.3-70b-versatile</code> or Gemini, stored in encrypted Windows DPAPI Vault) or <strong>Local Llama</strong> via Ollama (<code>llama3.3:70b</code> on loopback <code>127.0.0.1:11434</code>).
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          <span>Does it support Windows 10 &amp; 11 Portable?</span>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
+        <div class="faq-answer" hidden>
+          Yes. Both <code>Nexora-Setup-x64.exe</code> (per-user install, no Administrator password required) and <code>Nexora-Portable-x64.zip</code> (zero installation; supports <code>--data-dir .\data</code>) bundle the .NET 10 runtime and run out of the box on Windows 10 and 11 x64.
+        </div>
+      </div>
+
+      <div class="faq-item">
+        <button class="faq-trigger" type="button" aria-expanded="false">
+          <span>What if the island covers Chrome or Edge browser tabs?</span>
+          <span class="faq-plus" aria-hidden="true">+</span>
+        </button>
+        <div class="faq-answer" hidden>
+          Open Nexora Settings and turn on the optional <strong>Hide When Browsing Tabs</strong> toggle (off by default). Nexora will automatically step out of the way whenever Chrome, Edge, Brave, or Firefox is focused.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .faq-grid {
+    align-items: start;
+  }
+
+  .faq-list {
+    width: 100%;
+  }
+
+  .faq-item {
+    border-top: 1px solid var(--color-hairline);
+  }
+
+  .faq-item:last-child {
+    border-bottom: 1px solid var(--color-hairline);
+  }
+
+  .faq-trigger {
+    width: 100%;
+    background: transparent;
+    border: none;
+    padding: 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    text-align: left;
+    color: var(--color-bone-white);
+    font-size: 16px;
+    font-weight: 400;
+    transition: color 0.16s ease;
+  }
+
+  .faq-trigger:hover {
+    color: var(--color-saffron-spark);
+  }
+
+  .faq-plus {
+    font-size: 22px;
+    font-weight: 200;
+    color: var(--color-silver-mist);
+    line-height: 1;
+    transition: transform 0.2s ease, color 0.16s ease;
+  }
+
+  .faq-trigger[aria-expanded='true'] .faq-plus {
+    transform: rotate(45deg);
+    color: var(--color-electric-iris);
+  }
+
+  .faq-answer {
+    padding: 0 28px 20px 0;
+    font-size: 15px;
+    font-weight: 200;
+    color: var(--color-silver-mist);
+    line-height: 1.6;
+  }
+
+  .faq-answer strong {
+    color: var(--color-bone-white);
+    font-weight: 600;
+  }
+
+  .faq-answer code {
+    font-size: 13px;
+    color: var(--color-bone-white);
+    background: rgba(255, 255, 255, 0.08);
+    padding: 2px 6px;
+    border-radius: 5px;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('.faq-trigger').forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      const answer = trigger.nextElementSibling as HTMLElement | null;
+      if (!answer) return;
+      const expanded = trigger.getAttribute('aria-expanded') === 'true';
+      trigger.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+      answer.hidden = expanded;
+    });
+  });
+</script>
