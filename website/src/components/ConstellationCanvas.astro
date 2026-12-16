@@ -1,0 +1,359 @@
+<div id="hero-constellation-stage" class="constellation-wrap" aria-hidden="true">
+  <div class="constellation-halo"></div>
+  <canvas id="nexora-hero-constellation" class="constellation-canvas"></canvas>
+</div>
+
+<style>
+  .constellation-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 900px;
+    cursor: crosshair;
+  }
+
+  .constellation-halo {
+    position: absolute;
+    width: 82%;
+    height: 62%;
+    border-radius: 9999px;
+    background:
+      radial-gradient(circle at 22% 55%, rgba(255, 184, 41, 0.22), transparent 54%),
+      radial-gradient(circle at 55% 42%, var(--island-accent-soft), transparent 62%),
+      radial-gradient(circle at 82% 58%, rgba(21, 132, 110, 0.22), transparent 56%);
+    filter: blur(52px);
+    opacity: 0.72;
+    transition: transform 0.25s ease-out, opacity 0.35s ease, background 0.45s ease;
+    pointer-events: none;
+  }
+
+  .constellation-canvas {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    display: block;
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    transform-style: preserve-3d;
+  }
+</style>
+
+<script>
+  const canvas = document.getElementById('nexora-hero-constellation') as HTMLCanvasElement | null;
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const palette = ['#8052ff', '#a855f7', '#ffb829', '#15846e', '#2dd4bf', '#38bdf8', '#c084fc'];
+
+    interface Particle {
+      bx: number;
+      by: number;
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
+      size: number;
+      rot: number;
+      vrot: number;
+      color: string;
+      alpha: number;
+      phase: number;
+      ambient: boolean;
+    }
+
+    let width = 600;
+    let height = 450;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let particles: Particle[] = [];
+    const pointer = { x: -9999, y: -9999, active: false };
+    let ctaBoost = 0;
+    let ctaBoostTarget = 0;
+
+    function seededRandom(seed: number) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return () => {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function buildParticles() {
+      const rand = seededRandom(20261216);
+      particles = [];
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+      const pillHalfW = Math.min(width * 0.36, 220);
+      const pillR = Math.min(height * 0.23, 98);
+      const coreHalf = pillHalfW - pillR;
+
+      const pickColor = (nx: number, ny: number) => {
+        if (nx < -0.25 && ny > 0.05) return rand() > 0.3 ? '#ffb829' : '#fb923c';
+        if (nx > 0.22 && ny > 0.0) return rand() > 0.35 ? '#15846e' : '#2dd4bf';
+        if (ny < -0.28) return rand() > 0.4 ? '#38bdf8' : '#8052ff';
+        return palette[Math.floor(rand() * palette.length)];
+      };
+
+      // Capsule boundary shell particles (dense organic mesh like reference pill/brain ring)
+      const rimCount = 920;
+      const perimStraight = 2 * coreHalf;
+      const perimArc = Math.PI * pillR;
+      const totalPerim = 2 * perimStraight + 2 * perimArc;
+
+      for (let i = 0; i < rimCount; i++) {
+        const u = rand() * totalPerim;
+        let px = 0;
+        let py = 0;
+        let angle = 0;
+        if (u < perimStraight) {
+          px = -coreHalf + u;
+          py = -pillR;
+          angle = -Math.PI / 2;
+        } else if (u < perimStraight + perimArc) {
+          const t = (u - perimStraight) / pillR - Math.PI / 2;
+          px = coreHalf + Math.cos(t) * pillR;
+          py = Math.sin(t) * pillR;
+          angle = t;
+        } else if (u < 2 * perimStraight + perimArc) {
+          px = coreHalf - (u - perimStraight - perimArc);
+          py = pillR;
+          angle = Math.PI / 2;
+        } else {
+          const t = (u - 2 * perimStraight - perimArc) / pillR + Math.PI / 2;
+          px = -coreHalf + Math.cos(t) * pillR;
+          py = Math.sin(t) * pillR;
+          angle = t;
+        }
+
+        // Band thickness spread & tilt slightly (-7 deg) for dynamic organic capsule look
+        const spread = (rand() - 0.5) * 32 + (rand() - 0.5) * 14;
+        px += Math.cos(angle) * spread;
+        py += Math.sin(angle) * spread;
+        const tilt = -0.09;
+        const rx = px * Math.cos(tilt) - py * Math.sin(tilt);
+        const ry = px * Math.sin(tilt) + py * Math.cos(tilt);
+
+        const nx = rx / pillHalfW;
+        const ny = ry / pillR;
+
+        particles.push({
+          bx: cx + rx,
+          by: cy + ry,
+          x: cx + rx,
+          y: cy + ry,
+          vx: 0,
+          vy: 0,
+          size: 2.2 + rand() * 3.1,
+          rot: rand() * Math.PI * 2,
+          vrot: (rand() - 0.5) * 0.015,
+          color: pickColor(nx, ny),
+          alpha: 0.45 + rand() * 0.55,
+          phase: rand() * Math.PI * 2,
+          ambient: false
+        });
+      }
+
+      // Inner flowing wave / Nexora N ribbon inside the capsule
+      const waveCount = 380;
+      for (let i = 0; i < waveCount; i++) {
+        const t = (rand() - 0.5) * 2; // -1..1
+        const px = t * (pillHalfW - 22);
+        const waveY = Math.sin(t * Math.PI * 1.15) * (pillR * 0.42) + (rand() - 0.5) * 34;
+        const tilt = -0.09;
+        const rx = px * Math.cos(tilt) - waveY * Math.sin(tilt);
+        const ry = px * Math.sin(tilt) + waveY * Math.cos(tilt);
+
+        particles.push({
+          bx: cx + rx,
+          by: cy + ry,
+          x: cx + rx,
+          y: cy + ry,
+          vx: 0,
+          vy: 0,
+          size: 1.9 + rand() * 2.8,
+          rot: rand() * Math.PI * 2,
+          vrot: (rand() - 0.5) * 0.012,
+          color: rand() > 0.35 ? '#8052ff' : (rand() > 0.5 ? '#c084fc' : '#2dd4bf'),
+          alpha: 0.35 + rand() * 0.55,
+          phase: rand() * Math.PI * 2,
+          ambient: false
+        });
+      }
+
+      // Soft radial dust halo tightly hugging the capsule (never hits canvas edges)
+      const dustCount = 135;
+      for (let i = 0; i < dustCount; i++) {
+        const ang = rand() * Math.PI * 2;
+        const rad = 0.65 + rand() * 0.58;
+        const rx = Math.cos(ang) * pillHalfW * rad;
+        const ry = Math.sin(ang) * pillR * (rad * 1.35);
+        const fade = Math.max(0.08, 1 - (rad - 0.65) / 0.62);
+        particles.push({
+          bx: cx + rx,
+          by: cy + ry,
+          x: cx + rx,
+          y: cy + ry,
+          vx: 0,
+          vy: 0,
+          size: 1.5 + rand() * 2.4,
+          rot: rand() * Math.PI * 2,
+          vrot: (rand() - 0.5) * 0.009,
+          color: palette[Math.floor(rand() * palette.length)],
+          alpha: (0.18 + rand() * 0.42) * fade,
+          phase: rand() * Math.PI * 2,
+          ambient: true
+        });
+      }
+    }
+
+    function resize() {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      width = Math.max(320, rect.width);
+      height = Math.max(260, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      buildParticles();
+      if (reducedMotion) render(0);
+    }
+
+    function drawTriangle(x: number, y: number, r: number, angle: number, color: string, alpha: number) {
+      if (!ctx) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const a = (i * Math.PI * 2) / 3;
+        const tx = Math.cos(a) * r;
+        const ty = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(tx, ty);
+        else ctx.lineTo(tx, ty);
+      }
+      ctx.closePath();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 1.05;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const stage = document.getElementById('hero-constellation-stage');
+    const halo = stage?.querySelector<HTMLElement>('.constellation-halo');
+    const waves: { x: number; y: number; r: number; strength: number }[] = [];
+
+    let rafId = 0;
+    function render(timeMs: number) {
+      if (!ctx) return;
+      const t = timeMs * 0.001;
+      ctaBoost += (ctaBoostTarget - ctaBoost) * 0.08;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      for (let w = waves.length - 1; w >= 0; w--) {
+        waves[w].r += 8.5;
+        waves[w].strength *= 0.965;
+        if (waves[w].r > Math.max(width, height) * 0.9 || waves[w].strength < 0.04) {
+          waves.splice(w, 1);
+        }
+      }
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        const floatAmp = (p.ambient ? 5.5 : 2.1) * (1 + ctaBoost * 0.85);
+        const speedMul = 1 + ctaBoost * 1.1;
+        const tx = p.bx + Math.sin(t * 0.8 * speedMul + p.phase) * floatAmp;
+        const ty = p.by + Math.cos(t * 0.65 * speedMul + p.phase * 1.2) * floatAmp;
+
+        let alpha = Math.min(1, p.alpha + ctaBoost * 0.25);
+        if (pointer.active) {
+          const dx = p.x - pointer.x;
+          const dy = p.y - pointer.y;
+          const distSq = dx * dx + dy * dy;
+          const radius = 92;
+          if (distSq < radius * radius && distSq > 0.01) {
+            const dist = Math.sqrt(distSq);
+            const force = ((radius - dist) / radius) * 2.4;
+            p.vx += (dx / dist) * force;
+            p.vy += (dy / dist) * force;
+            alpha = Math.min(1, alpha + 0.3);
+          }
+        }
+
+        for (let w = 0; w < waves.length; w++) {
+          const wave = waves[w];
+          const dx = p.x - wave.x;
+          const dy = p.y - wave.y;
+          const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+          const band = Math.abs(dist - wave.r);
+          if (band < 36) {
+            const push = (1 - band / 36) * 4.2 * wave.strength;
+            p.vx += (dx / dist) * push;
+            p.vy += (dy / dist) * push;
+            alpha = Math.min(1, alpha + 0.45 * wave.strength);
+          }
+        }
+
+        // Spring back toward floating orbit target
+        p.vx += (tx - p.x) * 0.065;
+        p.vy += (ty - p.y) * 0.065;
+        p.vx *= 0.84;
+        p.vy *= 0.84;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+
+        drawTriangle(p.x, p.y, p.size, p.rot, p.color, alpha);
+      }
+    }
+
+    function loop(timeMs: number) {
+      render(timeMs);
+      rafId = window.requestAnimationFrame(loop);
+    }
+
+    canvas.addEventListener('pointermove', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      pointer.active = true;
+      if (!reducedMotion) {
+        const nx = (pointer.x / rect.width - 0.5) * 2;
+        const ny = (pointer.y / rect.height - 0.5) * 2;
+        canvas.style.transform = `rotateX(${(-ny * 5).toFixed(2)}deg) rotateY(${(nx * 6).toFixed(2)}deg)`;
+        if (halo) halo.style.transform = `translate(${(nx * 14).toFixed(1)}px, ${(ny * 10).toFixed(1)}px)`;
+      }
+    });
+
+    canvas.addEventListener('pointerleave', () => {
+      pointer.active = false;
+      canvas.style.transform = 'rotateX(0deg) rotateY(0deg)';
+      if (halo) halo.style.transform = 'translate(0px, 0px)';
+    });
+
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      waves.push({
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top,
+        r: 4,
+        strength: 1
+      });
+    });
+
+    window.addEventListener('nexora:cta-hover', (e) => {
+      ctaBoostTarget = (e as CustomEvent<{ active: boolean }>).detail.active ? 1 : 0;
+    });
+
+    window.addEventListener('resize', resize);
+    resize();
+    if (!reducedMotion) {
+      rafId = window.requestAnimationFrame(loop);
+    }
+  }
+</script>

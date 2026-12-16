@@ -1,0 +1,325 @@
+<div id="top-island-host" class="top-island-host" data-material="solid" aria-label="Live Nexora top-of-screen preview">
+  <div id="top-island-pill" class="top-island-pill" tabindex="0" role="region" aria-expanded="false">
+    <!-- Collapsed Idle Strip -->
+    <div class="top-collapsed" id="top-island-collapsed">
+      <span class="top-dot-halo"><span class="top-dot"></span></span>
+      <span class="top-brand">nexora</span>
+      <span id="top-live-song" class="top-live-song">♪ Midnight City</span>
+    </div>
+
+    <!-- Expanded Compact Strip on Hover / Click -->
+    <div class="top-expanded" id="top-island-expanded" hidden>
+      <div class="top-exp-head">
+        <div class="top-exp-track">
+          <span class="top-dot-halo"><span class="top-dot"></span></span>
+          <span id="top-exp-title" class="top-exp-title">Midnight City</span>
+          <span id="top-exp-artist" class="top-exp-artist">· M83</span>
+        </div>
+        <div class="top-exp-actions">
+          <button type="button" class="top-ctrl-btn" data-top-media="prev" aria-label="Previous track">‹</button>
+          <button type="button" class="top-ctrl-btn top-ctrl-btn--play" data-top-media="toggle" aria-label="Play or Pause">❚❚</button>
+          <button type="button" class="top-ctrl-btn" data-top-media="next" aria-label="Next track">›</button>
+          <button type="button" id="top-hide-btn" class="top-hide-btn" title="Hide top pill" aria-label="Hide top preview pill">×</button>
+        </div>
+      </div>
+
+      <div class="top-exp-dock">
+        <button type="button" class="top-jump-btn" data-jump-tab="media">Media</button>
+        <button type="button" class="top-jump-btn" data-jump-tab="volume">Volume</button>
+        <button type="button" class="top-jump-btn" data-jump-tab="stats">Stats</button>
+        <button type="button" class="top-jump-btn" data-jump-tab="note">Notes</button>
+        <button type="button" class="top-jump-btn" data-jump-tab="assistant">AI</button>
+        <a href="#themes" class="top-jump-btn top-jump-btn--gear" title="Themes &amp; Materials">⚙</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .top-island-host {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    pointer-events: auto;
+  }
+
+  .top-island-pill {
+    background: #07070a;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 9999px;
+    padding: 0 14px;
+    height: 30px;
+    min-width: 224px;
+    max-width: 380px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.72);
+    transition:
+      height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      min-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      border-radius 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      padding 0.28s ease,
+      border-color 0.2s ease,
+      background 0.25s ease;
+    cursor: pointer;
+    overflow: hidden;
+  }
+
+  .top-island-host[data-material='frosted'] .top-island-pill {
+    background: rgba(24, 26, 33, 0.76);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .top-island-host[data-material='hybrid'] .top-island-pill {
+    background: linear-gradient(180deg, #050508 0%, rgba(36, 26, 68, 0.86) 100%);
+    backdrop-filter: blur(16px);
+    border-color: rgba(128, 82, 255, 0.45);
+  }
+
+  .top-island-pill.is-expanded {
+    height: 82px;
+    min-width: 358px;
+    border-radius: 24px;
+    padding: 10px 14px;
+    border-color: var(--island-accent);
+    cursor: default;
+  }
+
+  .top-collapsed {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .top-dot-halo {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--island-accent-soft);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .top-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--island-accent);
+  }
+
+  .top-brand {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .top-live-song {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--island-accent);
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-expanded {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .top-expanded[hidden],
+  .top-collapsed[hidden] {
+    display: none;
+  }
+
+  .top-exp-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .top-exp-track {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .top-exp-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-exp-artist {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--color-ash-gray);
+    white-space: nowrap;
+  }
+
+  .top-exp-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .top-ctrl-btn,
+  .top-hide-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .top-ctrl-btn--play {
+    font-size: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+  }
+
+  .top-hide-btn {
+    background: transparent;
+    color: var(--color-ash-gray);
+    font-size: 14px;
+    margin-left: 2px;
+  }
+
+  .top-ctrl-btn:hover,
+  .top-hide-btn:hover {
+    color: var(--island-accent);
+  }
+
+  .top-exp-dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .top-jump-btn {
+    flex: 1;
+    border: none;
+    border-radius: 99px;
+    padding: 4px 8px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--color-silver-mist);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .top-jump-btn:hover {
+    background: var(--island-accent-soft);
+    color: #ffffff;
+  }
+
+  .top-jump-btn--gear {
+    flex: 0 0 26px;
+    text-decoration: none;
+  }
+
+  @media (max-width: 980px) {
+    .top-island-host {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const host = document.getElementById('top-island-host');
+  const pill = document.getElementById('top-island-pill');
+  const collapsed = document.getElementById('top-island-collapsed');
+  const expanded = document.getElementById('top-island-expanded');
+  const liveSongEl = document.getElementById('top-live-song');
+  const expTitleEl = document.getElementById('top-exp-title');
+  const expArtistEl = document.getElementById('top-exp-artist');
+  const playCtrlBtn = document.querySelector<HTMLButtonElement>('[data-top-media="toggle"]');
+
+  let dwellTimer: number | undefined;
+  let closeTimer: number | undefined;
+  let isLockedOpen = false;
+
+  function setExpanded(open: boolean) {
+    if (!pill || !collapsed || !expanded) return;
+    pill.classList.toggle('is-expanded', open);
+    pill.setAttribute('aria-expanded', open ? 'true' : 'false');
+    collapsed.hidden = open;
+    expanded.hidden = !open;
+  }
+
+  pill?.addEventListener('pointerenter', () => {
+    window.clearTimeout(closeTimer);
+    dwellTimer = window.setTimeout(() => setExpanded(true), 120);
+  });
+
+  pill?.addEventListener('pointerleave', () => {
+    window.clearTimeout(dwellTimer);
+    if (isLockedOpen) return;
+    closeTimer = window.setTimeout(() => setExpanded(false), 260);
+  });
+
+  pill?.addEventListener('click', (e) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button') || target.closest('a')) return;
+    const next = !pill.classList.contains('is-expanded');
+    isLockedOpen = next;
+    setExpanded(next);
+  });
+
+  document.getElementById('top-hide-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (host) host.style.display = 'none';
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-top-media]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      window.dispatchEvent(new CustomEvent('nexora:media-action', { detail: { action: btn.dataset.topMedia } }));
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-jump-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.jumpTab;
+      window.dispatchEvent(new CustomEvent('nexora:select-tab', { detail: { tab } }));
+      isLockedOpen = false;
+      setExpanded(false);
+    });
+  });
+
+  window.addEventListener('nexora:media', (e) => {
+    const d = (e as CustomEvent<{ title: string; artist?: string; isPlaying: boolean }>).detail;
+    if (liveSongEl) liveSongEl.textContent = d.isPlaying ? `♪ ${d.title}` : 'Paused';
+    if (expTitleEl) expTitleEl.textContent = d.title;
+    if (expArtistEl && d.artist) expArtistEl.textContent = `· ${d.artist}`;
+    if (playCtrlBtn) playCtrlBtn.textContent = d.isPlaying ? '❚❚' : '▶';
+  });
+
+  window.addEventListener('nexora:material', (e) => {
+    const mat = (e as CustomEvent<{ material: string }>).detail.material;
+    host?.setAttribute('data-material', mat);
+  });
+</script>
