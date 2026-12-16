@@ -1,0 +1,10 @@
+# Nexora 1.0 — Architecture & Engineering Decision Log
+
+| Date | Area | Decision | Rationale |
+|---|---|---|---|
+| 2026-12-13 | Toolchain | Install `Microsoft.DotNet.SDK.10` and `JRSoftware.InnoSetup` via `winget` on Windows 11 host for native C#/.NET 10/WPF compilation, xUnit verification, and Inno Setup packaging. | Native Windows desktop architecture targeting zero external runtime prerequisites for end users. |
+| 2026-12-13 | Repo Layout | Standardize on `TECH_STACK.md` / `SYSTEM_ARCHITECTURE.md` paths (`src/windows/`, `spec/`, `tests/fixtures/`, `docs/nexora/`, `installer/`, `scripts/`, `website/`, `.github/workflows/`). | Keeps contracts, native Windows app, installers, and release workflows cleanly organized. |
+| 2026-12-13 | Distribution & Trust | Self-contained `win-x64` Windows builds (`Nexora-Setup-x64.exe`, `Nexora-Portable-x64.zip`); `SHA256SUMS.txt`; MIT License; AppId `{D9C6A8B2-7E4F-4E3B-9C12-8A4B3D1F2010}`. | Ships zero-prerequisite Windows desktop apps while honoring `SECURITY_RELEASE.md` (no embedded secrets, no paid cert assumptions). |
+| 2026-12-13 | Credentials | BYOK cloud AI (Groq/Gemini), optional local Ollama, and user-supplied credentials stored only in Windows DPAPI secure vault (`CryptProtectData`). | Keeps Nexora 100% free, local-first, and free of embedded credentials or mandatory backend servers. |
+| 2026-12-16 | Product Trim | User-approved removal of `F02` (headphones), `F05` (controls), `F07` (notifications), `F12` (calendar), `F15` (profiles island page), and `F18` (agents). Final scope: 14 capabilities (13 configurable modules + always-on Settings). Settings → Workspaces remains as shell infrastructure. | Eliminates low-value / high-friction modules so every shipped island page delivers reliable everyday utility. |
+| 2026-12-16 | Platform Scope | User-approved pivot to **Windows-only** (`Windows 10/11 x64`, native `C# / .NET 10 / WPF`). Removed `src/macos/`, `scripts/macos/`, `installer/macos/`, and all macOS targets from CI, release workflows, specs, and docs. | Focuses 100% of engineering and release quality on a complete, thoroughly tested Windows product. |
