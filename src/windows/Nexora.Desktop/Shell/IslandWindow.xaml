@@ -1,0 +1,207 @@
+<Window x:Class="Nexora.Desktop.Shell.IslandWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Nexora Island"
+        Icon="pack://application:,,,/Nexora;component/Assets/nexora-icon.png"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="Manual"
+        MouseEnter="OnShellMouseEnter"
+        MouseLeave="OnShellMouseLeave"
+        PreviewMouseLeftButtonDown="OnShellPreviewMouseLeftButtonDown"
+        PreviewMouseMove="OnShellPreviewMouseMove"
+        PreviewMouseLeftButtonUp="OnShellPreviewMouseLeftButtonUp"
+        PreviewKeyDown="OnShellPreviewKeyDown">
+    <Grid x:Name="RootGrid">
+        <Border x:Name="ShellSurface"
+                CornerRadius="15"
+                BorderThickness="1"
+                ClipToBounds="True"
+                SnapsToDevicePixels="True">
+            <Grid>
+                <!-- Hybrid Top Black Mask -->
+                <Border x:Name="HybridTopMask"
+                        VerticalAlignment="Top"
+                        Height="40"
+                        Visibility="Collapsed"/>
+
+                <!-- Collapsed / Compact Activity Capsule -->
+                <StackPanel x:Name="CollapsedPanel"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Cursor="Hand"
+                            MouseLeftButtonUp="OnCollapsedPillClick">
+                    <Grid Width="12" Height="12" VerticalAlignment="Center">
+                        <Ellipse x:Name="RestingHalo" Width="12" Height="12" Opacity="0.22"/>
+                        <Ellipse x:Name="RestingDot" Width="6" Height="6" VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock x:Name="RestingBrandText"
+                               Margin="7,0,0,0"
+                               FontSize="12"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"
+                               Text="nexora"/>
+                    <TextBlock x:Name="ActivitySegmentText"
+                               Margin="8,0,0,0"
+                               MaxWidth="195"
+                               FontSize="11.5"
+                               FontWeight="Medium"
+                               TextTrimming="CharacterEllipsis"
+                               VerticalAlignment="Center"
+                               Visibility="Collapsed"/>
+                </StackPanel>
+
+                <!-- Expanded Island Chrome -->
+                <Grid x:Name="ExpandedChrome" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- FIXED HEADER (outside horizontal slide) -->
+                    <DockPanel x:Name="HeaderBar"
+                               Grid.Row="0"
+                               Margin="16,12,14,6"
+                               LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock x:Name="PageIconGlyph"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="14"
+                                       Margin="0,1,8,0"
+                                       VerticalAlignment="Center"/>
+                            <TextBlock x:Name="PageTitleText"
+                                       VerticalAlignment="Center"
+                                       FontSize="14.5"
+                                       FontWeight="SemiBold"
+                                       AutomationProperties.AutomationId="shell.page.title"
+                                       Text="Media"/>
+                        </StackPanel>
+
+                        <Button x:Name="SettingsButton"
+                                Style="{StaticResource NexoraGhostButton}"
+                                DockPanel.Dock="Right"
+                                MinWidth="32"
+                                MinHeight="30"
+                                Padding="10,4"
+                                Click="OnSettingsButtonClick"
+                                ToolTip="Personalize Nexora"
+                                AutomationProperties.AutomationId="shell.settings.open"
+                                AutomationProperties.Name="Nexora Settings">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12.5" VerticalAlignment="Center" Text="&#xE713;"/>
+                                <TextBlock x:Name="SettingsLabelText" Margin="6,0,0,0" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" Text="Settings"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="PinButton"
+                                Style="{StaticResource NexoraGhostButton}"
+                                DockPanel.Dock="Right"
+                                Margin="0,0,6,0"
+                                MinWidth="30"
+                                MinHeight="30"
+                                Padding="8,4"
+                                Click="OnPinButtonClick"
+                                ToolTip="Pin island open"
+                                AutomationProperties.Name="Pin Island">
+                            <TextBlock x:Name="PinIconText" FontFamily="Segoe MDL2 Assets" FontSize="11.5" VerticalAlignment="Center" Text="&#xE718;"/>
+                        </Button>
+                    </DockPanel>
+
+                    <!-- CLIPPED CENTRAL VIEWPORT -->
+                    <Grid x:Name="ViewportClip"
+                          Grid.Row="1"
+                          Margin="10,2,10,4"
+                          ClipToBounds="True"
+                          AutomationProperties.AutomationId="shell.page.viewport">
+                        <ContentPresenter x:Name="OutgoingPagePresenter" IsHitTestVisible="False">
+                            <ContentPresenter.RenderTransform>
+                                <TranslateTransform x:Name="OutgoingTranslate"/>
+                            </ContentPresenter.RenderTransform>
+                        </ContentPresenter>
+                        <ContentPresenter x:Name="ActivePagePresenter">
+                            <ContentPresenter.RenderTransform>
+                                <TranslateTransform x:Name="ActiveTranslate"/>
+                            </ContentPresenter.RenderTransform>
+                        </ContentPresenter>
+                    </Grid>
+
+                    <!-- NON-BLOCKING ONBOARDING HINT -->
+                    <Border x:Name="OnboardingBanner"
+                            Grid.Row="2"
+                            Margin="14,2,14,4"
+                            Padding="12,7"
+                            CornerRadius="12"
+                            Visibility="Collapsed"
+                            AutomationProperties.AutomationId="shell.onboarding">
+                        <DockPanel>
+                            <Button x:Name="OnboardingDismissButton"
+                                    Style="{StaticResource NexoraGhostButton}"
+                                    DockPanel.Dock="Right"
+                                    Content="Got it"
+                                    FontSize="11.5"
+                                    Padding="10,4"
+                                    MinHeight="26"
+                                    Click="OnDismissOnboardingClick"/>
+                            <TextBlock x:Name="OnboardingHintText"
+                                       VerticalAlignment="Center"
+                                       Margin="0,0,10,0"
+                                       FontSize="11.5"
+                                       TextWrapping="Wrap"
+                                       Text="Swipe or use ‹ › to switch modules · Click Settings anytime to customize."/>
+                        </DockPanel>
+                    </Border>
+
+                    <!-- FIXED FOOTER DOCK (icon-first pills, zero text clipping) -->
+                    <Grid x:Name="FooterBar" Grid.Row="3" Margin="14,2,14,12" Height="34">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="PrevPageButton"
+                                Style="{StaticResource NexoraGhostButton}"
+                                Grid.Column="0"
+                                Width="30"
+                                Height="30"
+                                Padding="0"
+                                Click="OnPrevPageClick"
+                                AutomationProperties.AutomationId="shell.page.previous"
+                                AutomationProperties.Name="Previous module">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="11" Text="&#xE76B;"/>
+                        </Button>
+
+                        <ScrollViewer Grid.Column="1"
+                                      Margin="8,0"
+                                      HorizontalScrollBarVisibility="Hidden"
+                                      VerticalScrollBarVisibility="Disabled">
+                            <StackPanel x:Name="ModuleStripPanel"
+                                        Orientation="Horizontal"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"/>
+                        </ScrollViewer>
+
+                        <Button x:Name="NextPageButton"
+                                Style="{StaticResource NexoraGhostButton}"
+                                Grid.Column="2"
+                                Width="30"
+                                Height="30"
+                                Padding="0"
+                                Click="OnNextPageClick"
+                                AutomationProperties.AutomationId="shell.page.next"
+                                AutomationProperties.Name="Next module">
+                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="11" Text="&#xE76C;"/>
+                        </Button>
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
