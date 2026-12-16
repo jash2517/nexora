@@ -1,0 +1,61 @@
+name: Nexora CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  spec-lint:
+    name: Spec & Fixture Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate JSON specs and fixtures
+        run: |
+          python3 -c '
+          import glob, json, sys
+          for path in sorted(glob.glob("spec/*.json") + glob.glob("tests/fixtures/*.json")):
+              with open(path, "r", encoding="utf-8") as f:
+                  json.load(f)
+              print("OK", path)
+          '
+
+  windows:
+    name: Windows (.NET 10 WPF)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Windows Solution
+        shell: pwsh
+        run: ./scripts/windows/build.ps1 -Configuration Release
+      - name: Test Windows Solution
+        shell: pwsh
+        run: ./scripts/windows/test.ps1 -Configuration Release
+      - name: Verify Node snapshot checker syntax
+        shell: pwsh
+        run: node --check ./scripts/check-snapshots.mjs
+
+  build:
+    name: build
+    needs: [spec-lint, windows]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enforce required CI jobs
+        run: |
+          echo "spec-lint=${{ needs.spec-lint.result }}"
+          echo "windows=${{ needs.windows.result }}"
+          if [[ "${{ needs.spec-lint.result }}" != "success" ]] || \
+             [[ "${{ needs.windows.result }}" != "success" ]]; then
+            echo "Required CI job failed or was skipped."
+            exit 1
+          fi
