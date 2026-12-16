@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "swipe_left_commits_next_on_displacement",
+      "currentIndex": 1,
+      "pageCount": 5,
+      "viewportWidth": 440,
+      "dx": -140,
+      "dy": 12,
+      "velocityX": -200,
+      "targetInteractiveControl": false,
+      "expectedDecision": "next",
+      "expectedTargetIndex": 2
+    },
+    {
+      "name": "swipe_right_commits_previous_on_velocity",
+      "currentIndex": 2,
+      "pageCount": 5,
+      "viewportWidth": 440,
+      "dx": 45,
+      "dy": 5,
+      "velocityX": 700,
+      "targetInteractiveControl": false,
+      "expectedDecision": "previous",
+      "expectedTargetIndex": 1
+    },
+    {
+      "name": "vertical_scroll_rejected_from_page_swipe",
+      "currentIndex": 1,
+      "pageCount": 5,
+      "viewportWidth": 440,
+      "dx": 20,
+      "dy": 60,
+      "velocityX": 100,
+      "targetInteractiveControl": false,
+      "expectedDecision": "stay",
+      "expectedTargetIndex": 1
+    },
+    {
+      "name": "slider_or_editor_owns_gesture",
+      "currentIndex": 1,
+      "pageCount": 5,
+      "viewportWidth": 440,
+      "dx": -180,
+      "dy": 0,
+      "velocityX": -900,
+      "targetInteractiveControl": true,
+      "expectedDecision": "stay",
+      "expectedTargetIndex": 1
+    },
+    {
+      "name": "boundary_first_page_does_not_wrap",
+      "currentIndex": 0,
+      "pageCount": 5,
+      "viewportWidth": 440,
+      "dx": 200,
+      "dy": 0,
+      "velocityX": 900,
+      "targetInteractiveControl": false,
+      "expectedDecision": "stay",
+      "expectedTargetIndex": 0
+    },
+    {
+      "name": "boundary_last_page_does_not_wrap",
+      "currentIndex": 4,
+      "pageCount": 5,
+      "viewportWidth": 440,
+      "dx": -200,
+      "dy": 0,
+      "velocityX": -900,
+      "targetInteractiveControl": false,
+      "expectedDecision": "stay",
+      "expectedTargetIndex": 4
+    }
+  ]
+}

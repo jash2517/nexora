@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "fresh_defaults_exact_order",
+      "enabledModuleIds": ["media", "volume", "stats", "note", "assistant"],
+      "developerMode": false,
+      "orderedPageIds": ["media", "volume", "stats", "note", "assistant"],
+      "hiddenPageIds": [],
+      "selectedPageId": null,
+      "expectedVisibleIds": ["media", "volume", "stats", "note", "assistant"],
+      "expectedSelectedId": "media"
+    },
+    {
+      "name": "developer_gate_blocks_dev_modules_when_off",
+      "enabledModuleIds": ["media", "ai", "devdashboard"],
+      "developerMode": false,
+      "orderedPageIds": ["media", "ai", "devdashboard"],
+      "hiddenPageIds": [],
+      "selectedPageId": "ai",
+      "expectedVisibleIds": ["media"],
+      "expectedSelectedId": "media"
+    },
+    {
+      "name": "developer_gate_allows_dev_modules_when_on",
+      "enabledModuleIds": ["media", "ai", "devdashboard"],
+      "developerMode": true,
+      "orderedPageIds": ["media", "ai", "devdashboard"],
+      "hiddenPageIds": [],
+      "selectedPageId": "ai",
+      "expectedVisibleIds": ["media", "ai", "devdashboard"],
+      "expectedSelectedId": "ai"
+    },
+    {
+      "name": "unknown_and_excluded_ids_filtered",
+      "enabledModuleIds": ["media", "calculator", "weather", "unknown_x", "note"],
+      "developerMode": false,
+      "orderedPageIds": ["calculator", "note", "weather", "media"],
+      "hiddenPageIds": [],
+      "selectedPageId": "calculator",
+      "expectedVisibleIds": ["note", "media"],
+      "expectedSelectedId": "note"
+    },
+    {
+      "name": "hidden_pages_filtered_without_disabling_and_successor_selected",
+      "enabledModuleIds": ["media", "volume", "stats", "note", "assistant"],
+      "developerMode": false,
+      "orderedPageIds": ["media", "volume", "stats", "note", "assistant"],
+      "hiddenPageIds": ["volume"],
+      "selectedPageId": "volume",
+      "expectedVisibleIds": ["media", "stats", "note", "assistant"],
+      "expectedSelectedId": "stats"
+    },
+    {
+      "name": "last_page_hidden_falls_back_to_predecessor",
+      "enabledModuleIds": ["media", "volume"],
+      "developerMode": false,
+      "orderedPageIds": ["media", "volume"],
+      "hiddenPageIds": ["volume"],
+      "selectedPageId": "volume",
+      "expectedVisibleIds": ["media"],
+      "expectedSelectedId": "media"
+    },
+    {
+      "name": "zero_eligible_pages_returns_empty_state",
+      "enabledModuleIds": [],
+      "developerMode": false,
+      "orderedPageIds": ["media", "volume", "note"],
+      "hiddenPageIds": [],
+      "selectedPageId": "media",
+      "expectedVisibleIds": [],
+      "expectedSelectedId": null
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "windows_floating_standard_1080p",
+      "platform": "windows",
+      "placementMode": "floating",
+      "displayBounds": { "x": 0, "y": 0, "width": 1920, "height": 1080 },
+      "workArea": { "x": 0, "y": 0, "width": 1920, "height": 1032 },
+      "safeTopInset": 0,
+      "cameraNotchWidth": 0,
+      "requestedSize": { "width": 460, "height": 320 },
+      "horizontalOffset": 0,
+      "topGap": 8,
+      "expectedWidth": 460,
+      "expectedHeight": 320,
+      "expectedTopY": 8,
+      "mustStayInsideWorkArea": true
+    },
+    {
+      "name": "windows_attached_negative_origin_secondary",
+      "platform": "windows",
+      "placementMode": "attached",
+      "displayBounds": { "x": -1920, "y": 0, "width": 1920, "height": 1080 },
+      "workArea": { "x": -1920, "y": 40, "width": 1920, "height": 1040 },
+      "safeTopInset": 0,
+      "cameraNotchWidth": 0,
+      "requestedSize": { "width": 460, "height": 300 },
+      "horizontalOffset": -900,
+      "topGap": 8,
+      "expectedWidth": 460,
+      "expectedHeight": 300,
+      "expectedTopY": 40,
+      "mustStayInsideWorkArea": true
+    },
+    {
+      "name": "small_viewport_clamps_width_and_height",
+      "platform": "windows",
+      "placementMode": "floating",
+      "displayBounds": { "x": 0, "y": 0, "width": 640, "height": 480 },
+      "workArea": { "x": 0, "y": 0, "width": 640, "height": 440 },
+      "safeTopInset": 0,
+      "cameraNotchWidth": 0,
+      "requestedSize": { "width": 700, "height": 520 },
+      "horizontalOffset": 0,
+      "topGap": 8,
+      "expectedWidth": 616,
+      "expectedHeight": 286,
+      "expectedTopY": 8,
+      "mustStayInsideWorkArea": true
+    }
+  ]
+}
