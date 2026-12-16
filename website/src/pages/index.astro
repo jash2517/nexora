@@ -1,0 +1,421 @@
+---
+import TopIslandBar from '../components/TopIslandBar.astro';
+import ConstellationCanvas from '../components/ConstellationCanvas.astro';
+import InteractiveIsland from '../components/InteractiveIsland.astro';
+import MaterialThemesSection from '../components/MaterialThemesSection.astro';
+import FaqSection from '../components/FaqSection.astro';
+import '../styles/global.css';
+
+const repoUrl = 'https://github.com/jash2517/nexora';
+const setupDownloadUrl = `${repoUrl}/releases/latest/download/Nexora-Setup-x64.exe`;
+const portableDownloadUrl = `${repoUrl}/releases/latest/download/Nexora-Portable-x64.zip`;
+const checksumsUrl = `${repoUrl}/releases/latest/download/SHA256SUMS.txt`;
+const releasesUrl = `${repoUrl}/releases`;
+const licenseUrl = `${repoUrl}/blob/main/LICENSE`;
+const privacyUrl = `${repoUrl}/blob/main/docs/nexora/PRIVACY.md`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Nexora — Native Dynamic Island for Windows 10 &amp; 11</title>
+    <meta
+      name="description"
+      content="Free, open-source native Dynamic Island for Windows 10 & 11 built in C# & WPF. Live media controls, Core Audio volume, system stats, quick notes, and optional BYOK or Local Llama AI with zero telemetry."
+    />
+    <link rel="icon" type="image/png" href="/nexora-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@200;400;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Deep-Space Velvet Backdrop & Top Scroll Hairline -->
+    <div id="scroll-progress-bar" class="scroll-progress-bar" aria-hidden="true"></div>
+    <div class="cosmic-backdrop" aria-hidden="true">
+      <div id="cosmic-nebula" class="cosmic-nebula"></div>
+      <div class="cosmic-grid"></div>
+      <div class="cosmic-grain"></div>
+      <canvas id="nexora-global-particles" class="global-particles"></canvas>
+    </div>
+
+    <!-- Live Top-of-Screen Island Pill Experience -->
+    <TopIslandBar />
+
+    <!-- Top Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#" class="brand-lockup" aria-label="Nexora Home">
+          <img src="/nexora-logo.png" alt="" width="26" height="26" />
+          <span>Nexora</span>
+        </a>
+
+        <div class="nav-right">
+          <nav class="nav-links" aria-label="Primary navigation">
+            <a href="#features" class="nav-link">Features</a>
+            <a href="#themes" class="nav-link">Themes</a>
+            <a href="#faq" class="nav-link">FAQ</a>
+            <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="nav-link">GitHub</a>
+          </nav>
+
+          <button id="mobile-menu-toggle" class="mobile-menu-btn" type="button" aria-expanded="false" aria-controls="mobile-nav-drawer">
+            Menu
+          </button>
+
+          <a href="#download" class="btn-iris btn-iris--sm">Download</a>
+        </div>
+      </div>
+
+      <nav id="mobile-nav-drawer" class="mobile-nav-drawer" aria-label="Mobile navigation" hidden>
+        <a href="#features" class="nav-link">Features</a>
+        <a href="#themes" class="nav-link">Themes</a>
+        <a href="#faq" class="nav-link">FAQ</a>
+        <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="nav-link">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <!-- Hero Section -->
+      <section class="hero-section">
+        <div class="container hero-grid">
+          <div>
+            <span class="eyebrow">/ BUILT FOR WINDOWS 10 &amp; 11</span>
+            <h1 class="display-title">A little island.<br />A lot of<br />possibility.</h1>
+            <p class="body-copy">
+              Your music, system stats, quick notes and AI. Right at the top of your screen.
+            </p>
+
+            <div class="cta-row">
+              <a href={setupDownloadUrl} class="btn-iris" data-download-trigger>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M3 5.5L10.5 4.4V11.3H3V5.5ZM11.5 4.2L21 2.8V11.3H11.5V4.2ZM3 12.3H10.5V19.6L3 18.5V12.3ZM11.5 12.3H21V21.2L11.5 19.8V12.3Z" />
+                </svg>
+                <span>Download for Windows</span>
+              </a>
+
+              <a href={portableDownloadUrl} class="btn-ghost" data-download-trigger>
+                <span>Portable ZIP</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+            </div>
+
+            <div class="meta-caption">
+              <span>Setup ~55 MB (no admin)</span>
+              <span>·</span>
+              <span>Portable ~77 MB (zero install)</span>
+              <span>·</span>
+              <span>MIT Open Source</span>
+              <span>·</span>
+              <a href={checksumsUrl} target="_blank" rel="noopener noreferrer" class="meta-link">SHA256SUMS.txt</a>
+            </div>
+          </div>
+
+          <ConstellationCanvas />
+        </div>
+
+        <div class="horizon-arc">
+          <a href="#features" class="scroll-cue">
+            <span>Scroll to explore the live island</span>
+            <span class="scroll-cue-arrow" aria-hidden="true">↓</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Section 2: Interactive Dynamic Island -->
+      <InteractiveIsland />
+
+      <!-- Section 3: Material & Theme Customization -->
+      <MaterialThemesSection />
+
+      <!-- Section 4: FAQ Accordion -->
+      <FaqSection />
+
+      <!-- Bottom Download CTA -->
+      <section id="download" class="closing-cta">
+        <div class="container reveal">
+          <h2 class="closing-headline">Make the top of your screen yours.</h2>
+
+          <div class="cta-row">
+            <a href={setupDownloadUrl} class="btn-iris" data-download-trigger>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M3 5.5L10.5 4.4V11.3H3V5.5ZM11.5 4.2L21 2.8V11.3H11.5V4.2ZM3 12.3H10.5V19.6L3 18.5V12.3ZM11.5 12.3H21V21.2L11.5 19.8V12.3Z" />
+              </svg>
+              <span>Download for Windows</span>
+            </a>
+
+            <a href={portableDownloadUrl} class="btn-ghost" data-download-trigger>
+              <span>Portable ZIP</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+
+          <div style="margin-top:16px">
+            <button id="toggle-install-help" type="button" class="btn-ghost" aria-expanded="false" style="font-size:13px; color: var(--color-ash-gray)">
+              <span>Windows SmartScreen &amp; SHA-256 verification note</span>
+              <span aria-hidden="true">+</span>
+            </button>
+          </div>
+
+          <div id="install-help-panel" class="install-help-panel" hidden>
+            <div>
+              <strong>First-run Windows SmartScreen notice:</strong> Nexora v1.0.0 is an unsigned open-source community release. If Windows shows <em>"Windows protected your PC"</em>, click <strong>More info</strong> → <strong>Run anyway</strong>, or verify the SHA-256 hash against <a href={checksumsUrl} target="_blank" rel="noopener noreferrer" class="meta-link">SHA256SUMS.txt</a> first:
+            </div>
+            <div class="hash-row">
+              <code id="sha-verify-cmd">Get-FileHash .\Nexora-Setup-x64.exe -Algorithm SHA256</code>
+              <button id="copy-sha-btn" type="button" class="copy-cmd-btn">Copy</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <a href="#" class="brand-lockup" aria-label="Nexora top">
+          <img src="/nexora-logo.png" alt="" width="24" height="24" />
+          <span>Nexora</span>
+        </a>
+
+        <div class="footer-links">
+          <a href={licenseUrl} target="_blank" rel="noopener noreferrer" class="footer-link">MIT License</a>
+          <a href={privacyUrl} target="_blank" rel="noopener noreferrer" class="footer-link">Privacy</a>
+          <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="footer-link">GitHub ↗</a>
+          <a href={releasesUrl} target="_blank" rel="noopener noreferrer" class="footer-link">Releases ↗</a>
+        </div>
+      </div>
+    </footer>
+
+    <script>
+      import Lenis from 'lenis';
+
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const progressBar = document.getElementById('scroll-progress-bar');
+      const nebula = document.getElementById('cosmic-nebula');
+
+      let lenis: Lenis | null = null;
+      if (!reducedMotionQuery.matches) {
+        lenis = new Lenis({
+          duration: 1.25,
+          easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          wheelMultiplier: 0.95
+        });
+
+        const raf = (time: number) => {
+          lenis?.raf(time);
+          requestAnimationFrame(raf);
+        };
+        requestAnimationFrame(raf);
+      }
+
+      const updateScrollEffects = () => {
+        const doc = document.documentElement;
+        const max = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const progress = Math.min(1, Math.max(0, window.scrollY / max));
+        if (progressBar) {
+          progressBar.style.width = `${(progress * 100).toFixed(2)}%`;
+        }
+        if (nebula && !reducedMotionQuery.matches) {
+          const shiftY = -(progress * 36);
+          nebula.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0)`;
+        }
+      };
+
+      if (lenis) {
+        lenis.on('scroll', updateScrollEffects);
+      } else {
+        window.addEventListener('scroll', updateScrollEffects, { passive: true });
+      }
+      updateScrollEffects();
+
+      // Intercept smooth anchor navigation cleanly via Lenis
+      document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((anchor) => {
+        anchor.addEventListener('click', (e) => {
+          const href = anchor.getAttribute('href');
+          if (!href) return;
+          if (href === '#') {
+            e.preventDefault();
+            lenis ? lenis.scrollTo(0) : window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const target = document.querySelector<HTMLElement>(href);
+          if (target) {
+            e.preventDefault();
+            lenis ? lenis.scrollTo(target, { offset: -24 }) : target.scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      });
+
+      // Scroll-triggered GPU reveal stagger
+      const reveals = document.querySelectorAll<HTMLElement>('.reveal');
+      if ('IntersectionObserver' in window && !reducedMotionQuery.matches) {
+        const io = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                io.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.14, rootMargin: '0px 0px -40px 0px' }
+        );
+        reveals.forEach((el) => io.observe(el));
+      } else {
+        reveals.forEach((el) => el.classList.add('is-visible'));
+      }
+
+      // Mobile nav drawer
+      const mobileBtn = document.getElementById('mobile-menu-toggle');
+      const mobileDrawer = document.getElementById('mobile-nav-drawer');
+      mobileBtn?.addEventListener('click', () => {
+        if (!mobileDrawer) return;
+        const expanded = mobileBtn.getAttribute('aria-expanded') === 'true';
+        mobileBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        mobileDrawer.hidden = expanded;
+      });
+      mobileDrawer?.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          mobileBtn?.setAttribute('aria-expanded', 'false');
+          mobileDrawer.hidden = true;
+        });
+      });
+
+      // SmartScreen + SHA-256 drawer + Copy button
+      const helpBtn = document.getElementById('toggle-install-help');
+      const helpPanel = document.getElementById('install-help-panel');
+      helpBtn?.addEventListener('click', () => {
+        if (!helpPanel) return;
+        const expanded = helpBtn.getAttribute('aria-expanded') === 'true';
+        helpBtn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+        helpPanel.hidden = expanded;
+      });
+
+      const copyBtn = document.getElementById('copy-sha-btn');
+      const cmdEl = document.getElementById('sha-verify-cmd');
+      copyBtn?.addEventListener('click', async () => {
+        if (!cmdEl) return;
+        try {
+          await navigator.clipboard.writeText(cmdEl.textContent || '');
+          copyBtn.textContent = 'Copied!';
+          window.setTimeout(() => (copyBtn.textContent = 'Copy'), 1800);
+        } catch {
+          copyBtn.textContent = 'Select & Ctrl+C';
+        }
+      });
+
+      // Hero Constellation hover boost when pointing at Download CTAs
+      document.querySelectorAll<HTMLElement>('[data-download-trigger]').forEach((el) => {
+        el.addEventListener('pointerenter', () => window.dispatchEvent(new CustomEvent('nexora:cta-hover', { detail: { active: true } })));
+        el.addEventListener('pointerleave', () => window.dispatchEvent(new CustomEvent('nexora:cta-hover', { detail: { active: false } })));
+        el.addEventListener('focus', () => window.dispatchEvent(new CustomEvent('nexora:cta-hover', { detail: { active: true } })));
+        el.addEventListener('blur', () => window.dispatchEvent(new CustomEvent('nexora:cta-hover', { detail: { active: false } })));
+      });
+
+      // Full-page seamless triangle constellation field (100vw x 100vh, zero rectangular cutoff)
+      const gCanvas = document.getElementById('nexora-global-particles') as HTMLCanvasElement | null;
+      if (gCanvas) {
+        const gctx = gCanvas.getContext('2d');
+        const reduced = reducedMotionQuery.matches;
+        const colors = ['#8052ff', '#a855f7', '#ffb829', '#15846e', '#2dd4bf', '#38bdf8', '#c084fc'];
+        let vw = window.innerWidth;
+        let vh = window.innerHeight;
+        let gdpr = Math.min(window.devicePixelRatio || 1, 2);
+        const globalPointer = { x: -9999, y: -9999, active: false };
+
+        let seed = 987654321;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+
+        const fieldCount = 280;
+        const stars = Array.from({ length: fieldCount }, () => ({
+          nx: rand(),
+          ny: rand(),
+          depth: 0.14 + rand() * 0.42,
+          s: 1.5 + rand() * 2.5,
+          rot: rand() * Math.PI * 2,
+          vrot: (rand() - 0.5) * 0.008,
+          phase: rand() * Math.PI * 2,
+          color: colors[Math.floor(rand() * colors.length)],
+          alpha: 0.12 + rand() * 0.34
+        }));
+
+        const resizeGlobal = () => {
+          vw = window.innerWidth;
+          vh = window.innerHeight;
+          gdpr = Math.min(window.devicePixelRatio || 1, 2);
+          gCanvas.width = Math.floor(vw * gdpr);
+          gCanvas.height = Math.floor(vh * gdpr);
+        };
+
+        window.addEventListener('pointermove', (e) => {
+          globalPointer.x = e.clientX;
+          globalPointer.y = e.clientY;
+          globalPointer.active = true;
+        });
+
+        window.addEventListener('pointerleave', () => {
+          globalPointer.active = false;
+        });
+
+        window.addEventListener('resize', resizeGlobal);
+        resizeGlobal();
+
+        const drawGlobal = (ms: number) => {
+          if (!gctx) return;
+          const t = ms * 0.00055;
+          const scrollOffset = window.scrollY;
+          gctx.setTransform(gdpr, 0, 0, gdpr, 0, 0);
+          gctx.clearRect(0, 0, vw, vh);
+
+          for (let i = 0; i < stars.length; i++) {
+            const p = stars[i];
+            let x = p.nx * vw + (reduced ? 0 : Math.sin(t + p.phase) * 9);
+            const rawY = p.ny * vh - scrollOffset * p.depth + (reduced ? 0 : Math.cos(t * 0.8 + p.phase) * 7);
+            let y = ((rawY % vh) + vh) % vh;
+            let alpha = p.alpha;
+
+            if (globalPointer.active && !reduced) {
+              const dx = x - globalPointer.x;
+              const dy = y - globalPointer.y;
+              const distSq = dx * dx + dy * dy;
+              const r = 120;
+              if (distSq < r * r && distSq > 1) {
+                const dist = Math.sqrt(distSq);
+                const push = ((r - dist) / r) * 14;
+                x += (dx / dist) * push;
+                y += (dy / dist) * push;
+                alpha = Math.min(0.85, alpha + 0.25 * (1 - dist / r));
+              }
+            }
+
+            if (!reduced) p.rot += p.vrot;
+            gctx.save();
+            gctx.translate(x, y);
+            gctx.rotate(p.rot);
+            gctx.beginPath();
+            gctx.moveTo(0, -p.s);
+            gctx.lineTo(p.s * 0.86, p.s * 0.6);
+            gctx.lineTo(-p.s * 0.86, p.s * 0.6);
+            gctx.closePath();
+            gctx.strokeStyle = p.color;
+            gctx.globalAlpha = alpha;
+            gctx.lineWidth = 1;
+            gctx.stroke();
+            gctx.restore();
+          }
+
+          if (!reduced) requestAnimationFrame(drawGlobal);
+        };
+        requestAnimationFrame(drawGlobal);
+      }
+    </script>
+  </body>
+</html>
