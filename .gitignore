@@ -1,0 +1,18 @@
+# .NET / Windows
+**/bin/
+**/obj/
+**/*.user
+**/*.suo
+.vs/
+artifacts/
+
+# Node / Website
+website/node_modules/
+website/dist/
+website/.astro/
+
+# Test & local runtime data
+.nexora-test-data/
+coverage/
+*.log
+Thumbs.db
