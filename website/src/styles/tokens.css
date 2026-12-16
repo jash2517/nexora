@@ -1,0 +1,50 @@
+:root {
+  /* Colors — Constellation on Black Velvet */
+  --color-void: #000000;
+  --color-bone-white: #ffffff;
+  --color-ash-gray: #9a9a9a;
+  --color-silver-mist: #bdbdbd;
+  --color-electric-iris: #8052ff;
+  --color-electric-iris-hover: #9068ff;
+  --color-saffron-spark: #ffb829;
+  --color-deep-verdant: #15846e;
+  --color-hairline: rgba(255, 255, 255, 0.16);
+
+  /* Live Interactive Island Theme Variables */
+  --island-accent: #8052ff;
+  --island-accent-soft: rgba(128, 82, 255, 0.24);
+  --island-accent-glow: rgba(128, 82, 255, 0.14);
+  --island-shell-bg: #070709;
+  --island-border: rgba(255, 255, 255, 0.14);
+
+  /* Typography */
+  --font-display: 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --text-caption: 12px;
+  --text-nav-label: 13px;
+  --text-body: 18px;
+  --text-heading-2xs: 24px;
+  --text-heading-xs: 27px;
+  --text-subheading: 36px;
+  --text-heading-sm: 42px;
+  --text-heading: 48px;
+  --text-heading-lg: 68px;
+  --text-display: 92px;
+
+  /* Spacing (6px grid) */
+  --spacing-6: 6px;
+  --spacing-12: 12px;
+  --spacing-18: 18px;
+  --spacing-24: 24px;
+  --spacing-30: 30px;
+  --spacing-36: 36px;
+  --spacing-60: 60px;
+  --spacing-96: 96px;
+  --spacing-120: 120px;
+
+  /* Layout */
+  --page-max-width: 1220px;
+  --radius-pill: 9999px;
+  --radius-btn: 22.5px;
+  --radius-card: 24px;
+}
