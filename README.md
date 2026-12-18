@@ -25,7 +25,11 @@
 
 ### 🎬 Product Demo Video
 
-https://github.com/jash2517/nexora/blob/main/website/public/nexora-demo.mp4?raw=true
+
+
+https://github.com/user-attachments/assets/5524d94c-90c4-425e-84a0-7990b57738d6
+
+
 
 > *Watch how live media updates, horizontal module switching, Quick Notes, and theme customization work in real time.*
 
