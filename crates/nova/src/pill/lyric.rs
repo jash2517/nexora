@@ -1,4 +1,4 @@
-﻿//! The line being sung, for the collapsed music pill: which synced lyric
+//! The line being sung, for the collapsed music pill: which synced lyric
 //! line is current, when the next one starts (a one-shot wake, never a
 //! poll), and drawing it with a short cross-fade when it changes.
 //! [`super::media`] calls [`draw`] where the title would go and falls back
@@ -479,7 +479,6 @@ mod tests {
     use super::*;
     use crate::state::{LyricsState, MediaSession};
     use nova_core::lrc::parse_lrc;
-    use nova_core::romanize::Ruby;
     use nova_core::settings::Settings;
     use nova_core::store::Store;
     use nova_core::timeline::Timeline;
@@ -518,7 +517,7 @@ mod tests {
             can_seek: true,
             track_key: key.clone(),
         });
-        st.lyrics = LyricsState { track_key: key, status: LyricsStatus::Found, lyrics: Some(parse_lrc(lrc)), source: "Sample".into(), ruby: Vec::new(), wants_ja_readings: false };
+        st.lyrics = LyricsState { track_key: key, status: LyricsStatus::Found, lyrics: Some(parse_lrc(lrc)), source: "Sample".into() };
         st
     }
 
@@ -770,123 +769,4 @@ mod tests {
         assert_eq!(s.show(130.0, true, 1, "After the break", 0, || None).since, f64::NEG_INFINITY);
     }
 
-    /// The pieces of a line of [`SONG_JA`], as a reader gives them.
-    fn pieces(parts: &[(&str, &str)]) -> Vec<Ruby> {
-        parts.iter().map(|(text, roman)| Ruby { text: (*text).into(), roman: (*roman).into() }).collect()
-    }
-
-    // Original placeholder text, not real song lyrics: two Japanese lines
-    // around one in English, which needs no reading.
-    const SONG_JA: &str = "\
-[00:10.00]ç´™ã®èˆŸã‚ˆ
-[00:14.00]Paper boats
-[00:18.00]å…‰ã‚’è¦‹ã¤ã‘ã‚‹
-";
-
-    fn song_ja() -> AppState {
-        let mut st = song(SONG_JA);
-        st.lyrics.ruby = vec![
-            pieces(&[("ç´™ã®", "kami no"), ("èˆŸã‚ˆ", "fune yo")]),
-            Vec::new(),
-            pieces(&[("å…‰ã‚’", "hikari wo"), ("è¦‹ã¤ã‘ã‚‹", "mitsukeru")]),
-        ];
-        st
-    }
-
-    #[test]
-    fn a_song_with_readings_sings_them_under_its_lines() {
-        let mut st = song_ja();
-        assert!(reads(&st));
-        assert_eq!(reading_at(&st, 0).as_deref(), Some("kami no fune yo"));
-        // The English line needs none: it sits in the middle on its own.
-        assert_eq!(reading_at(&st, 1), None);
-        assert_eq!(reading_at(&st, 2).as_deref(), Some("hikari wo mitsukeru"));
-        // Readings switched off: one row, the lines as they are written.
-        st.settings.lyrics_pronunciation = false;
-        assert!(!reads(&st));
-        assert_eq!(reading_at(&st, 0), None);
-        assert_ne!(reading_sig(&st, 0), reading_sig(&song_ja(), 0));
-        // A song with nothing to read, or one the pill doesn't sing.
-        assert!(!reads(&song(SONG)));
-        let mut st = song_ja();
-        st.settings.lyrics = false;
-        assert!(!reads(&st));
-    }
-
-    #[test]
-    fn a_line_brings_its_reading_and_takes_it_along_when_it_leaves() {
-        let st = song_ja();
-        let mut s = State::default();
-        assert!(!s.seen(100.0, Some(103.0)));
-        let first = s.show(100.0, false, 0, "ç´™ã®èˆŸã‚ˆ", reading_sig(&st, 0), || reading_at(&st, 0));
-        assert_eq!(first.reading.as_deref(), Some("kami no fune yo"));
-        first.slot_w = 180.0;
-        // The next line rises in while this one rises away, its reading with it.
-        assert!(s.seen(103.0, Some(106.0)));
-        let next = s.show(103.0, true, 2, "å…‰ã‚’è¦‹ã¤ã‘ã‚‹", reading_sig(&st, 2), || reading_at(&st, 2));
-        assert_eq!(next.reading.as_deref(), Some("hikari wo mitsukeru"));
-        assert_eq!(next.leaving, Some(("ç´™ã®èˆŸã‚ˆ".to_string(), Some("kami no fune yo".to_string()), 180.0)));
-    }
-
-    #[test]
-    fn readings_that_come_in_under_a_line_show_without_a_fade() {
-        // Before the Japanese readings add-on: only the kana read.
-        let mut st = song_ja();
-        st.lyrics.ruby[2] = pieces(&[("å…‰ã‚’", "wo"), ("è¦‹ã¤ã‘ã‚‹", "")]);
-        let mut s = State::default();
-        let mut built = 0;
-        assert!(!s.seen(100.0, Some(103.0)));
-        s.show(100.0, false, 2, "å…‰ã‚’è¦‹ã¤ã‘ã‚‹", reading_sig(&st, 2), || {
-            built += 1;
-            reading_at(&st, 2)
-        });
-        assert_eq!(s.shown.as_ref().unwrap().reading.as_deref(), Some("wo è¦‹ã¤ã‘ã‚‹"));
-        // Frame after frame, the same readings: built once.
-        for i in 1..5 {
-            assert!(s.seen(100.0 + f64::from(i) * 0.016, Some(103.0)));
-            s.show(100.0 + f64::from(i) * 0.016, true, 2, "å…‰ã‚’è¦‹ã¤ã‘ã‚‹", reading_sig(&st, 2), || {
-                built += 1;
-                reading_at(&st, 2)
-            });
-        }
-        assert_eq!(built, 1);
-        // The add-on comes in and the song is read again: the same line, its new reading at once.
-        let read = song_ja();
-        assert!(s.seen(100.1, Some(103.0)));
-        let now = s.show(100.1, true, 2, "å…‰ã‚’è¦‹ã¤ã‘ã‚‹", reading_sig(&read, 2), || reading_at(&read, 2));
-        assert_eq!((now.reading.as_deref(), now.leaving.clone(), now.since), (Some("hikari wo mitsukeru"), None, f64::NEG_INFINITY));
-    }
-
-    #[test]
-    fn the_reading_sits_under_its_line_and_a_line_alone_in_the_middle() {
-        let area = Rect::new(0.0, 0.0, 300.0, 46.0);
-        assert_eq!(rows(area, false), (area, None));
-        let (line, under) = rows(area, true);
-        let under = under.unwrap();
-        assert!(line.center().y < area.center().y && under.center().y > area.center().y);
-        assert!(line.bottom() <= under.y + 4.0, "the boxes barely overlap: {line:?} over {under:?}");
-        // Both inside the two-row pill, centred across it.
-        assert!(line.y >= area.y && under.bottom() <= area.bottom());
-        assert_eq!((line.center().x, under.center().x), (150.0, 150.0));
-    }
-
-    #[test]
-    fn a_change_brings_the_new_line_up_as_the_old_one_leaves() {
-        let ((a0, dy0), (g0, gy0)) = fade(0.0);
-        assert_eq!((a0, dy0, g0, gy0), (0.0, RISE, 1.0, 0.0));
-        let ((a1, dy1), (g1, gy1)) = fade(1.0);
-        assert_eq!((a1, dy1, g1, gy1), (1.0, 0.0, 0.0, -RISE));
-        // The old line is gone halfway; the new one starts a quarter of the way in.
-        assert_eq!(fade(LEAVE_UNTIL).1 .0, 0.0);
-        assert_eq!(fade(COME_FROM).0 .0, 0.0);
-        let ((a, _), (g, _)) = fade(0.4);
-        assert!(a < 0.6 && g < 0.1, "they barely overlap: {a} in, {g} out");
-        let mut prev = fade(0.0);
-        for i in 1..=100 {
-            let f = fade(i as f32 / 100.0);
-            assert!(f.0 .0 >= prev.0 .0 && f.0 .1 <= prev.0 .1, "the new line only comes in");
-            assert!(f.1 .0 <= prev.1 .0 && f.1 .1 <= prev.1 .1, "the old line only leaves");
-            prev = f;
-        }
-    }
 }

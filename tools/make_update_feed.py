@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write latest.json, the file every copy of Oyenza Studio reads to learn that
+"""Write latest.json, the file every copy of Nexora reads to learn that
 a new version is out (docs/updates.md). The Website workflow publishes it as
 https://studio.oyenza.com/latest.json with every deploy.
 
@@ -99,7 +99,7 @@ def release(released):
 def headline(notes, version):
     """The notes' first bold line ("**Sing along from the closed island.**")."""
     m = re.search(r"\*\*(.+?)\*\*", notes or "", re.S)
-    text = " ".join(m.group(1).split()).rstrip(".") if m else f"Oyenza Studio {version}"
+    text = " ".join(m.group(1).split()).rstrip(".") if m else f"Nexora {version}"
     if len(text) > HEADLINE_MAX:
         text = text[: HEADLINE_MAX - 1].rsplit(" ", 1)[0].rstrip(",;:") + "…"
     return text
@@ -132,9 +132,9 @@ def payload(released):
         die(f'the release "{rel["tag_name"]}" is not a version tag')
     if rel.get("draft") or rel.get("prerelease"):
         die(f"v{version} is a draft or a pre-release")
-    windows = asset(rel, f"Oyenza-Studio-Setup-{version}.exe", version)
+    windows = asset(rel, f"Nexora-Setup-{version}.exe", version)
     if windows is None:
-        die(f"v{version} has no Oyenza-Studio-Setup-{version}.exe")
+        die(f"v{version} has no Nexora-Setup-{version}.exe")
     p = {
         "schema": SCHEMA,
         "version": version,
@@ -146,7 +146,7 @@ def payload(released):
     # The mac workflow adds the DMG minutes after the release is up, then
     # starts the Website workflow again: until then the file says nothing to
     # Macs, so they aren't sent to a download that isn't there yet.
-    mac = asset(rel, f"Oyenza-Studio-{version}-mac.dmg", version)
+    mac = asset(rel, f"Nexora-{version}-mac.dmg", version)
     if mac is not None:
         p["mac"] = mac
     return p
@@ -234,7 +234,7 @@ def main(argv):
         return
     key_id, signature = sign(text)
     feed = {
-        "about": "Oyenza Studio's update file. payload is signed (ECDSA P-256, SHA-256) with the key named by key; see docs/updates.md.",
+        "about": "Nexora's update file. payload is signed (ECDSA P-256, SHA-256) with the key named by key; see docs/updates.md.",
         "payload": text,
         "signature": signature,
         "key": key_id,

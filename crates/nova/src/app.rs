@@ -2588,7 +2588,7 @@ impl App {
         self.set_script_hotkey(can_read && self.selftest.is_none());
     }
 
-    /// Oyenza Studio Recorder's word on its recording, or "show yourself"
+    /// Nexora Recorder's word on its recording, or "show yourself"
     /// (`recorder_message`). True when the island takes it: it shows the
     /// recording, or opened on its Record page.
     fn check_recorder_alive(&mut self) {}

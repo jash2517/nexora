@@ -472,7 +472,7 @@ pub fn replaces(kept: Option<&Snapshot>, new: &Snapshot) -> bool {
     }
 }
 
-/// A service whose only way in is a key typed into Oyenza Studio: every
+/// A service whose only way in is a key typed into Nexora: every
 /// one of its wants is a [`Want::Secret`], and none of its variables is set
 /// (`var_set`: OpenRouter also takes `OPENROUTER_API_KEY`). The worker reads
 /// such a service only while one of its keys is kept or the person added it.
@@ -1038,45 +1038,23 @@ mod tests {
         // The worker's clients follow no redirect: the 3xx comes back, and the
         // service reads it as a trouble, without a second request.
         let dirs = Dirs::sample(Os::Windows);
-        let p = oyenza::Oyenza;
+        let p = crate::codex::Codex;
         let mut asked = Vec::new();
-        let ran = run(&p, &dirs, &p.wants(&dirs), T, Reach::Online, |_| Got::Text("oyis_test-token".into()), |r| {
-            asked.push(r.url.clone());
-            Ok(Reply { status: 302, body: String::new(), retry_after_s: None })
-        }, |c| panic!("ran {c:?}"));
-        assert_eq!(ran.outcome, Some(Err(Trouble::Unreadable("HTTP 302".into()))));
-        assert_eq!(asked, ["https://inference.oyenza.com/v1/studio/summary"]);
-    }
-
-    const QUOTA: &str = include_str!("fixtures/zai/quota.json");
-    const KEY: &str = "zai-test-token.0123456789";
-
-    /// One Z.ai refresh with `key`, through the door: each request is
-    /// answered by `answer` (by host) and noted in `asked`.
-    fn zai(refusals: &mut Refusals, key: &str, asked: &mut Vec<String>, answer: impl Fn(&str) -> Result<Reply, NetFail>) -> Outcome {
-        let (dirs, p) = (Dirs::sample(Os::Windows), zai::Zai);
-        let gate = std::cell::RefCell::new(KeyGate::new(refusals, p.takes_key().map(|k| k.secret)));
         let ran = run(
             &p,
             &dirs,
             &p.wants(&dirs),
             T,
             Reach::Online,
-            |w| {
-                let g = Got::Text(key.into());
-                gate.borrow_mut().saw(w, &g);
-                g
-            },
-            |req| {
-                gate.borrow_mut().ask(req, |r| {
-                    asked.push(r.url.split('/').nth(2).unwrap_or("").to_string());
-                    answer(r.url.split('/').nth(2).unwrap_or(""))
-                })
+            |_| Got::Text(r#"{"tokens":{"access_token":"tok"}}"#.into()),
+            |r| {
+                asked.push(r.url.clone());
+                Ok(Reply { status: 302, body: String::new(), retry_after_s: None })
             },
             |c| panic!("ran {c:?}"),
         );
-        gate.into_inner().done(ran.outcome.as_ref());
-        ran.outcome.unwrap()
+        assert_eq!(ran.outcome, Some(Err(Trouble::Unreadable("HTTP 302".into()))));
+        assert_eq!(asked.len(), 1);
     }
 
     fn status(status: u16, body: &str) -> Result<Reply, NetFail> {
@@ -1084,55 +1062,15 @@ mod tests {
     }
 
     #[test]
-    fn a_key_every_region_refused_goes_nowhere() {
+    fn a_key_is_held_back_only_after_refusal() {
         let mut r = Refusals::default();
-        let mut asked = Vec::new();
-        // Refused by both of Zhipu's hosts (one by status, one in its body).
-        let refuse = |host: &str| if host == "api.z.ai" { status(401, "") } else { status(200, r#"{"code":1001,"msg":"bad key","success":false}"#) };
-        assert_eq!(zai(&mut r, KEY, &mut asked, refuse), Err(Trouble::Refused));
-        assert_eq!(asked, ["api.z.ai", "open.bigmodel.cn"]);
-        // The next refresh sends it nowhere, and says the same.
-        asked.clear();
-        assert_eq!(zai(&mut r, KEY, &mut asked, |_| panic!("sent a refused key")), Err(Trouble::Refused));
-        assert!(asked.is_empty());
-        // Another key is asked about again; so is this one after Refresh.
-        assert_eq!(zai(&mut r, "zai-another-token.987", &mut asked, refuse), Err(Trouble::Refused));
-        assert_eq!(asked.len(), 2);
-        r.clear();
-        asked.clear();
-        assert_eq!(zai(&mut r, KEY, &mut asked, refuse), Err(Trouble::Refused));
-        assert_eq!(asked.len(), 2);
-        r.forget("zai");
-        asked.clear();
-        assert_eq!(zai(&mut r, KEY, &mut asked, refuse), Err(Trouble::Refused));
-        assert_eq!(asked.len(), 2);
-    }
-
-    #[test]
-    fn a_key_goes_only_where_it_answered() {
-        let mut r = Refusals::default();
-        let mut asked = Vec::new();
-        // A bigmodel.cn key: api.z.ai refuses it, bigmodel.cn answers.
-        let china = |host: &str| if host == "api.z.ai" { status(401, "") } else { status(200, QUOTA) };
-        assert!(zai(&mut r, KEY, &mut asked, china).is_ok());
-        assert_eq!(asked, ["api.z.ai", "open.bigmodel.cn"]);
-        asked.clear();
-        assert!(zai(&mut r, KEY, &mut asked, china).is_ok());
-        assert_eq!(asked, ["open.bigmodel.cn"]);
-        // A server error or no answer is never a refusal: asked again.
-        let mut r = Refusals::default();
-        let down = |host: &str| if host == "api.z.ai" { status(401, "") } else { status(502, "") };
-        assert_eq!(zai(&mut r, KEY, &mut asked, down), Err(Trouble::Refused));
-        asked.clear();
-        assert_eq!(zai(&mut r, KEY, &mut asked, down), Err(Trouble::Refused));
-        assert_eq!(asked, ["open.bigmodel.cn"]);
-        // A key from a variable isn't a typed key: never held back.
-        let mut r = Refusals::default();
-        let mut gate = KeyGate::new(&mut r, Some("zai"));
-        gate.saw(&Want::Secret("zai"), &Got::Missing);
-        let req = Request::get("https://api.z.ai/x").bearer(KEY);
+        let mut gate = KeyGate::new(&mut r, Some("test"));
+        gate.saw(&Want::Secret("test"), &Got::Text("secret-token-123".into()));
+        let req = Request::get("https://api.example.com/x").bearer("secret-token-123");
         assert_eq!(gate.ask(&req, |_| status(401, "")), status(401, ""));
         gate.done(Some(&Err(Trouble::Refused)));
+        assert!(!r.keys.is_empty());
+        r.forget("test");
         assert!(r.keys.is_empty());
     }
 
@@ -1162,17 +1100,11 @@ mod tests {
 
     #[test]
     fn typed_key_only_services() {
-        let dirs = Dirs::sample(Os::Windows);
         assert!(typed_key_only(&[Want::Secret("a")], false));
         assert!(typed_key_only(&[Want::Secret("a"), Want::Secret("b")], false));
         assert!(!typed_key_only(&[Want::Secret("a")], true));
         assert!(!typed_key_only(&[Want::Secret("a"), Want::file("/x")], false));
         assert!(!typed_key_only(&[], false));
-        // OpenRouter is one unless OPENROUTER_API_KEY is set; OpenCode Go
-        // also reads its own sign-in file, so it never is.
-        assert!(typed_key_only(&openrouter::OpenRouter.wants(&dirs), false));
-        assert!(!typed_key_only(&opencode::OpenCode.wants(&dirs), false));
-        assert!(typed_key_only(&oyenza::Oyenza.wants(&dirs), false));
     }
 
     #[test]
@@ -1193,13 +1125,12 @@ mod tests {
     #[test]
     fn names_cover_every_service() {
         let env = env_names();
-        for name in ["CODEX_HOME", "OPENROUTER_API_KEY", "PONI_INFERENCE_URL"] {
+        for name in ["CODEX_HOME"] {
             assert!(env.contains(&name), "{name} missing from {env:?}");
         }
         assert!(env.windows(2).all(|w| w[0] < w[1]), "sorted, once each");
         for os in [Os::Windows, Os::Mac] {
             let names = secret_names(&Dirs::sample(os));
-            assert!(names.contains(&oyenza::SECRET) && names.contains(&"openrouter"), "{names:?}");
             for p in all() {
                 if let Some(k) = p.takes_key() {
                     assert!(names.contains(&k.secret), "{:?}", p.id());

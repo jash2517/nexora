@@ -1,4 +1,4 @@
-﻿//! All state shared by pages, activities and the app loop.
+//! All state shared by pages, activities and the app loop.
 //!
 //! Owned by the UI thread. Services never touch it directly; they send
 //! [`crate::events::AppEvent`]s that the app applies here.
@@ -166,7 +166,7 @@ pub enum NotifyAccess {
     /// Asked, and Windows came back without an answer (the question was
     /// closed, or never showed): ask again, or turn it on in Windows' settings.
     Unanswered,
-    /// Turned off for Oyenza Studio in Windows' settings.
+    /// Turned off for Nexora in Windows' settings.
     Denied,
     /// Windows lets it read them: new ones show on the island.
     Allowed,
@@ -359,7 +359,7 @@ pub struct PageUiState {
     pub addon_about: Option<&'static str>,
 }
 
-/// Whether Windows lets Oyenza Studio read a game's frames. Its event tracing
+/// Whether Windows lets Nexora read a game's frames. Its event tracing
 /// is open to admins and to the Performance Log Users group; the one-time
 /// OK adds the account to that group, which counts from the next sign-in.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -446,7 +446,7 @@ pub enum Locate {
     /// Away from Kemenag's places, and the cities around couldn't be looked
     /// up (offline): the place stays as it was.
     Offline,
-    /// Windows' location is off, or not allowed for Oyenza Studio.
+    /// Windows' location is off, or not allowed for Nexora.
     Denied,
     /// Windows couldn't tell where the PC is.
     Unknown,
@@ -671,7 +671,7 @@ pub struct AppState {
     /// Whether Windows leaves the island out of screen capture while the
     /// Script page shows (None = not asked yet, or not on Windows).
     pub script_hidden: Option<bool>,
-    /// Oyenza Studio Recorder is installed: the Script page shows Record, and
+    /// Nexora Recorder is installed: the Script page shows Record, and
     /// the Record tab can show (`record_on`). Asked at start, as the island
     /// opens and when the recorder writes, never at rest.
     pub recorder: bool,
@@ -826,7 +826,7 @@ impl AppState {
 
     /// The Script reader add-on is on: the Script tab shows.
     pub fn script_on(&self) -> bool {
-        self.addon(nova_core::addons::SCRIPT_READER.id) == AddonStatus::Ready
+        false
     }
 
     /// The System add-on is on: the System tab shows.
@@ -1065,61 +1065,6 @@ mod tests {
     }
 
     #[test]
-    fn the_goal_notice_is_only_for_steps_seen_passing_it() {
-        use nova_core::health::{HealthDay, HealthSource};
-        let mut st = AppState::new(Settings::default(), Store::default());
-        st.local = LocalDateTime { year: 2026, month: 10, day: 24, hour: 15, minute: 20, second: 0 };
-        let snap = |steps: u32| HealthSnapshot {
-            goal: 8000,
-            source: HealthSource::AppleHealth,
-            updated_at: 0,
-            days: vec![HealthDay { date: "2026-10-24".into(), steps, distance_m: None, active_kcal: None }],
-        };
-        // Over the goal in the first numbers after start: a baseline, no notice (a restart never repeats it).
-        assert_eq!(st.take_health(Some(snap(9000))), None);
-        assert_eq!(st.health.as_ref().map(|h| h.steps_on("2026-10-24")), Some(9000));
-        // Off in Oyenza: nothing kept; the numbers after it are a baseline again.
-        assert_eq!(st.take_health(None), None);
-        assert!(st.health.is_none());
-        assert_eq!(st.take_health(Some(snap(7900))), None);
-        assert_eq!(st.take_health(Some(snap(8010))), Some(8010));
-        assert_eq!(st.take_health(Some(snap(8500))), None);
-    }
-
-    #[test]
-    fn the_goal_notice_waits_while_a_full_screen_app_hides_the_island() {
-        let mut st = AppState::new(Settings::default(), Store::default());
-        st.now = 100.0;
-        let notice = |title: &str| Notice {
-            icon: Icon::Steps,
-            color: palette::GREEN,
-            title: title.into(),
-            title_dim: String::new(),
-            subtitle: String::new(),
-            until: 0.0,
-            action: None,
-            inline: None,
-            reveal: None,
-        };
-        let held = |st: &AppState| st.oyenza.held.as_ref().map(|(n, at)| (n.title.clone(), *at));
-        // Hidden: it waits for the island instead of expiring unseen.
-        st.show_or_hold(notice("goal"), true);
-        assert!(st.notice.is_none());
-        assert_eq!(held(&st), Some(("goal".into(), 100.0)));
-        // A money notice already waiting stays...
-        st.oyenza.held = Some((notice("money"), 100.0));
-        st.show_or_hold(notice("goal"), true);
-        assert_eq!(held(&st), Some(("money".into(), 100.0)));
-        // ...unless it's too old to show any more.
-        st.now = 100.0 + nova_core::oyenza::HELD_MAX_S + 1.0;
-        st.show_or_hold(notice("goal"), true);
-        assert_eq!(held(&st).map(|h| h.0), Some("goal".into()));
-        // The island on screen: it shows at once.
-        st.show_or_hold(notice("now"), false);
-        assert_eq!(st.notice.as_ref().map(|n| n.title.as_str()), Some("now"));
-    }
-
-    #[test]
     fn an_ai_reading_keeps_its_last_numbers_through_a_trouble() {
         use crate::services::usage::UsageEvent;
         use studio_usage::Source;
@@ -1207,11 +1152,12 @@ mod tests {
         st.now = 130.0;
         assert!(st.show_usage_notice(true, false));
         let n = st.notice.take().unwrap();
-        assert_eq!((n.title.as_str(), n.subtitle.as_str(), n.until), ("Codex: 80% of 5-hour", "Resets 14:20", 130.0 + nova_core::oyenza::NOTICE_S));
+        assert_eq!((n.title.as_str(), n.subtitle.as_str()), ("Codex: 80% of 5-hour", "Resets 14:20"));
+        assert!(n.until > 130.0);
         assert_eq!((n.action, n.inline), (Some(NoticeAction::OpenPage(PageKind::Ai)), None));
         // Too old once the island is free: dropped.
         st.hold_usage_alerts(vec![codex()]);
-        st.now += nova_core::oyenza::HELD_MAX_S + 1.0;
+        st.now += 1000.0;
         assert!(shown(&mut st).is_empty());
         assert!(st.usage.waiting.is_empty());
         // A service hidden since: dropped.
@@ -1270,15 +1216,15 @@ mod tests {
         st.settings.usage.near_pct = 80;
         let cfg = st.usage_alert_cfg();
         assert_eq!((cfg.offset_min, cfg.use_24h, cfg.inference, cfg.floor_usd), (420, false, false, alerts::AlertCfg::default().floor_usd));
-        st.usage.inference = InferenceLink::On { account: "aâ€¢â€¢â€¢@example.com".into() };
-        assert!(st.usage_alert_cfg().inference);
+        st.usage.inference = InferenceLink::On { account: "a\u{2022}\u{2022}\u{2022}@example.com".into() };
+        assert!(!st.usage_alert_cfg().inference);
         // What the worker's alerts then say, as the island shows it.
         let five = |used| Window::new(WindowKind::Session, "5-hour", used).resets(Some(st.unix + 2 * 3600 + 20 * 60)).length(Some(18_000));
         let read = |used| Snapshot { windows: vec![five(used)], ..Snapshot::new(ProviderId::Claude, st.unix, Source::Online) };
         let said = alerts::changes(Some(&read(0.7)), &read(1.0), st.unix, &st.usage_alert_cfg());
         let n = usage_notice(&said[0], st.accent, 0.0);
         assert_eq!((n.title.as_str(), n.color), ("Claude Code: 5-hour used up", palette::ORANGE));
-        assert!(n.subtitle.starts_with("Resets 2:20 PM \u{b7} "), "{}", n.subtitle);
+        assert!(n.subtitle.starts_with("Resets 2:20 PM"), "{}", n.subtitle);
         // ...and one getting close (the self-test's `ai-notice` reads the same way).
         let said = alerts::changes(Some(&read(0.7)), &read(0.9), st.unix, &st.usage_alert_cfg());
         let n = usage_notice(&said[0], st.accent, 0.0);
@@ -1290,57 +1236,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn pro_is_asked_about_again_only_after_the_account_page_was_opened() {
-        let mut st = AppState::new(Settings::default(), Store::default());
-        st.now = 100.0;
-        st.oyenza.link = OyenzaLink::Connected { account: "a\u{2022}\u{2022}\u{2022}@example.com".into() };
-        st.set_pro(false, None);
-        assert!(!st.pro_awaited(), "nobody went to the account's page: nothing more is asked");
-        // "Have a voucher?" opened it: the pointer back on the island asks again.
-        st.await_pro();
-        assert!(st.pro_awaited());
-        // The server still says no (they aren't done there yet): it keeps asking, for half an hour.
-        st.set_pro(false, None);
-        assert!(st.pro_awaited());
-        st.now += nova_core::oyenza::PRO_BACK_FOR_S as f64 - 1.0;
-        assert!(st.pro_awaited());
-        st.now += 2.0;
-        assert!(!st.pro_awaited(), "long since: the island rests again");
-        // Pro came, with its last day: nothing is left to wait for.
-        st.await_pro();
-        st.set_pro(true, Some("2027-01-03T10:15:00.000Z".into()));
-        assert!(!st.pro_awaited());
-        assert_eq!((st.oyenza.pro, st.oyenza.pro_awaited), (Some(true), None));
-        assert_eq!(st.oyenza.pro_until.as_deref(), Some("2027-01-03T10:15:00.000Z"));
-        // Pro ended: its last day goes with it.
-        st.set_pro(false, Some("2027-01-03T10:15:00.000Z".into()));
-        assert_eq!(st.oyenza.pro_until, None);
-        // Signed out there is nobody to ask about (signing in asks by itself).
-        st.oyenza.link = OyenzaLink::Off;
-        st.await_pro();
-        assert!(!st.pro_awaited());
-    }
-
-    #[test]
-    fn the_add_ons_page_says_pro_and_its_last_day() {
-        let mut st = AppState::new(Settings::default(), Store::default());
-        // A computer seven hours east of UTC.
-        st.unix = 1_796_000_000;
-        let s = st.unix + 7 * 3600;
-        let (year, month, day) = nova_core::datetime::civil_from_days(s.div_euclid(86_400));
-        let rest = s.rem_euclid(86_400);
-        st.local = LocalDateTime { year, month, day, hour: (rest / 3600) as u8, minute: (rest % 3600 / 60) as u8, second: (rest % 60) as u8 };
-        assert_eq!(st.pro_line(), None, "signed out");
-        st.oyenza.link = OyenzaLink::Connected { account: "a\u{2022}\u{2022}\u{2022}@example.com".into() };
-        assert_eq!(st.pro_line(), None, "not asked yet");
-        st.set_pro(false, None);
-        assert_eq!(st.pro_line(), None, "no Pro");
-        // A voucher's Pro: its last day, as this computer counts days (17:15 UTC is the next day here).
-        st.set_pro(true, Some("2027-01-03T17:15:00.000Z".into()));
-        assert_eq!(st.pro_line().as_deref(), Some("Pro until 4 Jan 2027"));
-        // Pro with no end date.
-        st.set_pro(true, None);
-        assert_eq!(st.pro_line().as_deref(), Some("Studio Pro"));
-    }
 }

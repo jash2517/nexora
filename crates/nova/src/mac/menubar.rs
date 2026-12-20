@@ -1,4 +1,4 @@
-﻿//! The menu bar item (Oyen's mark) and its menu, also shown on a right-click
+//! The menu bar item (Oyen's mark) and its menu, also shown on a right-click
 //! of the island. It carries what works on the Mac so far; lyrics and the
 //! Apple Music token join it with the music slice.
 
@@ -11,8 +11,6 @@ use objc2_app_kit::{
 use objc2_core_foundation::CGFloat;
 use objc2_core_graphics::{CGBlendMode, CGContext};
 use objc2_foundation::{NSObject, NSObjectProtocol, NSSize, NSString};
-use crate::state::OyenzaLink;
-use crate::updates::UpdateLine;
 use nova_core::settings::{IdleStyle, Settings, Theme};
 use std::cell::RefCell;
 
@@ -33,23 +31,10 @@ pub enum MenuCmd {
     ToggleLogin,
     ToggleLyrics,
     TogglePronunciation,
-    AppleMusicToken,
-    AppleMusicHelp,
-    AppleMusicForget,
-    OyenzaSignIn,
-    OyenzaCancel,
-    ToggleOyenzaAmounts,
-    OyenzaOpen,
-    OyenzaDisconnect,
     OpenSettings,
     ReloadSettings,
     OpenDataFolder,
     About,
-    RecordScreen,
-    /// "Update to Oyenza Studio 0.2.5â€¦" (`crate::updates`).
-    Update,
-    /// "Check for updatesâ€¦": read the update file now (`crate::updates`).
-    CheckForUpdates,
     Quit,
 }
 
@@ -66,9 +51,8 @@ fn item(label: &str, cmd: MenuCmd, checked: bool) -> MenuItem {
 }
 
 /// Move island to the centre shows while `s.island_x` is set (the app
-/// passes it only where the island moves). `update`: a later version the
-/// update file offers, or Check for updatesâ€¦ (`crate::updates::menu_line`).
-pub fn menu_items(s: &Settings, pinned: bool, login: Login, recorder: bool, oyenza: &OyenzaLink, update: UpdateLine) -> Vec<MenuItem> {
+/// passes it only where the island moves).
+pub fn menu_items(s: &Settings, pinned: bool, login: Login) -> Vec<MenuItem> {
     let theme = |label: &str, t: Theme| item(label, MenuCmd::SetTheme(t), s.theme == t);
     let fullscreen = |label: &str, hide: bool| item(label, MenuCmd::SetHideFullscreen(hide), s.hide_in_fullscreen == hide);
     // The theme's own idle looks (the status bar is Pill's), the one it
@@ -77,8 +61,8 @@ pub fn menu_items(s: &Settings, pinned: bool, login: Login, recorder: bool, oyen
     let style = |st: IdleStyle| {
         let label = match st {
             IdleStyle::Clock => "Clock",
-            // In the Oyen theme the eyes are Oyen's own.
-            IdleStyle::Eyes if s.theme == Theme::Oyen => "Oyen",
+            // In the Nova theme the eyes are Nova's own.
+            IdleStyle::Eyes if s.theme == Theme::Oyen => "Nova",
             IdleStyle::Eyes => "Eyes",
             IdleStyle::Minimal => "Minimal",
             IdleStyle::Hidden => "Hidden until hover",
@@ -92,13 +76,11 @@ pub fn menu_items(s: &Settings, pinned: bool, login: Login, recorder: bool, oyen
         item("Keep island open", MenuCmd::TogglePinned, pinned),
         MenuItem::Sub {
             label: "Theme".into(),
-            items: vec![theme("Classic", Theme::Classic), theme("Oyen", Theme::Oyen), theme("Glass", Theme::Glass), theme("Pill", Theme::Pill), theme("Diorama", Theme::Diorama)],
+            items: vec![theme("Classic", Theme::Classic), theme("Nova", Theme::Oyen), theme("Glass", Theme::Glass), theme("Pill", Theme::Pill), theme("Diorama", Theme::Diorama)],
         },
         MenuItem::Sub { label: "Idle look".into(), items: crate::pill::status::looks(s.theme).iter().map(|l| style(*l)).collect() },
         item("Synced lyrics", MenuCmd::ToggleLyrics, s.lyrics),
         item("Lyrics pronunciation (romaji, pinyin, Korean)", MenuCmd::TogglePronunciation, s.lyrics_pronunciation),
-        apple_music_menu(),
-        oyenza_menu(s, oyenza),
         item("Sounds", MenuCmd::ToggleSounds, s.sounds),
         MenuItem::Sub { label: "In full-screen apps".into(), items: vec![fullscreen("Hide", true), fullscreen("Stay on top", false)] },
         match login {
@@ -112,59 +94,14 @@ pub fn menu_items(s: &Settings, pinned: bool, login: Login, recorder: bool, oyen
         item("Open data folder", MenuCmd::OpenDataFolder, false),
         item(&crate::version::about_label(), MenuCmd::About, false),
         MenuItem::Separator,
-        MenuItem::Item { label: "Quit Oyenza Studio".into(), cmd: MenuCmd::Quit, checked: false, key: "q" },
+        MenuItem::Item { label: "Quit Nexora".into(), cmd: MenuCmd::Quit, checked: false, key: "q" },
     ];
     // Only while the island sits off the middle, under Keep island open.
     if s.island_x.is_some() {
         let at = items.iter().position(|i| matches!(i, MenuItem::Item { cmd: MenuCmd::TogglePinned, .. })).map_or(items.len(), |i| i + 1);
         items.insert(at, item("Move island to the centre", MenuCmd::CentreIsland, false));
     }
-    // Only once the separate recorder app is installed: until then the
-    // island doesn't mention recording at all.
-    if recorder {
-        items.splice(0..0, [item("Record this screen", MenuCmd::RecordScreen, false), MenuItem::Separator]);
-    }
-    match update {
-        // A new version first, until it is installed.
-        UpdateLine::Offer(v) => {
-            items.splice(0..0, [item(&format!("Update to Oyenza Studio {v}â€¦"), MenuCmd::Update, false), MenuItem::Separator]);
-        }
-        // Otherwise a look on request, under About (as in most Mac apps).
-        UpdateLine::Check => {
-            let at = items.iter().position(|i| matches!(i, MenuItem::Item { cmd: MenuCmd::About, .. })).map_or(items.len(), |i| i + 1);
-            items.insert(at, item("Check for updatesâ€¦", MenuCmd::CheckForUpdates, false));
-        }
-        UpdateLine::None => {}
-    }
     items
-}
-
-/// Oyenza, optional: sign in with a code from oyenza.app, then what the
-/// island may show, and signing out (as in the Windows tray).
-fn oyenza_menu(s: &Settings, link: &OyenzaLink) -> MenuItem {
-    let items = match link {
-        OyenzaLink::Off => vec![item("Sign in to Oyenzaâ€¦", MenuCmd::OyenzaSignIn, false)],
-        OyenzaLink::Connecting { .. } => vec![item("Cancel sign-in", MenuCmd::OyenzaCancel, false)],
-        OyenzaLink::Connected { account } => vec![
-            MenuItem::Info { label: format!("Connected as {account}") },
-            item("Show amounts on the island", MenuCmd::ToggleOyenzaAmounts, s.oyenza_show_amounts),
-            item("Open oyenza.app", MenuCmd::OyenzaOpen, false),
-            MenuItem::Separator,
-            item("Disconnect", MenuCmd::OyenzaDisconnect, false),
-        ],
-    };
-    MenuItem::Sub { label: "Oyenza".into(), items }
-}
-
-/// Opt-in lyrics from Apple Music with the person's own token.
-fn apple_music_menu() -> MenuItem {
-    let on = crate::paths::apple_music_token_path().exists();
-    let mut items = vec![item("Use token from clipboard", MenuCmd::AppleMusicToken, false), item("How to get the token", MenuCmd::AppleMusicHelp, false)];
-    if on {
-        items.push(MenuItem::Separator);
-        items.push(item("Remove token", MenuCmd::AppleMusicForget, false));
-    }
-    MenuItem::Sub { label: if on { "Apple Music lyrics: on".into() } else { "Apple Music lyrics".into() }, items }
 }
 
 define_class!(
@@ -211,25 +148,25 @@ pub struct MenuBar {
 }
 
 impl MenuBar {
-    pub fn add(mtm: MainThreadMarker, s: &Settings, pinned: bool, login: Login, oyenza: &OyenzaLink, update: UpdateLine) -> MenuBar {
+    pub fn add(mtm: MainThreadMarker, s: &Settings, pinned: bool, login: Login) -> MenuBar {
         let item = NSStatusBar::systemStatusBar().statusItemWithLength(NSVariableStatusItemLength);
         if let Some(button) = item.button(mtm) {
             match mark_image(mtm) {
                 Some(img) => button.setImage(Some(&img)),
                 None => button.setTitle(&NSString::from_str("Poni")),
             }
-            button.setToolTip(Some(&NSString::from_str(&format!("Oyenza Studio {}", crate::version::VERSION))));
+            button.setToolTip(Some(&NSString::from_str(&format!("Nexora {}", crate::version::VERSION))));
         }
         let target: Retained<MenuTarget> = unsafe { objc2::msg_send![MenuTarget::alloc(mtm), init] };
-        let menu = build(mtm, &target, &menu_items(s, pinned, login, crate::services::recorder::installed(), oyenza, update));
+        let menu = build(mtm, &target, &menu_items(s, pinned, login));
         item.setMenu(Some(&menu));
         ITEM.with(|i| *i.borrow_mut() = Some(item.clone()));
         MenuBar { item, target, menu }
     }
 
     /// Rebuild the menu (ticks follow the settings).
-    pub fn refresh(&mut self, mtm: MainThreadMarker, s: &Settings, pinned: bool, login: Login, oyenza: &OyenzaLink, update: UpdateLine) {
-        self.menu = build(mtm, &self.target, &menu_items(s, pinned, login, crate::services::recorder::installed(), oyenza, update));
+    pub fn refresh(&mut self, mtm: MainThreadMarker, s: &Settings, pinned: bool, login: Login) {
+        self.menu = build(mtm, &self.target, &menu_items(s, pinned, login));
         self.item.setMenu(Some(&self.menu));
     }
 }

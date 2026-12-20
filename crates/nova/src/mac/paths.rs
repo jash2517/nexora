@@ -42,7 +42,7 @@ pub fn lock_path() -> PathBuf {
     cache_dir().join("poni.lock")
 }
 
-/// Where files from a phone land (Phone drop): `~/Downloads/Oyenza Studio`, or
+/// Where files from a phone land (Phone drop): `~/Downloads/Nexora`, or
 /// `~/Downloads/Oyen Poni` where a copy from before the rename made it: Shelf
 /// items link to the files in it.
 pub fn phone_inbox_dir() -> PathBuf {
@@ -51,7 +51,7 @@ pub fn phone_inbox_dir() -> PathBuf {
     }
     let downloads = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("Downloads");
     let before_rename = downloads.join("Oyen Poni");
-    if before_rename.is_dir() { before_rename } else { downloads.join("Oyenza Studio") }
+    if before_rename.is_dir() { before_rename } else { downloads.join("Nexora") }
 }
 
 /// Where the Downloader saves videos and sound: `~/Downloads`, as a browser
@@ -70,13 +70,13 @@ pub fn notes_audio_dir() -> PathBuf {
     cache_dir().join("notes")
 }
 
-/// Where meeting notes are saved, as Markdown: `~/Documents/Oyenza Studio/Notes`.
+/// Where meeting notes are saved, as Markdown: `~/Documents/Nexora/Notes`.
 /// Under `PONI_HOME` for the smoke run.
 pub fn notes_dir() -> PathBuf {
     if let Some(h) = home_override() {
         return h.join("notes-saved");
     }
-    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("Documents").join("Oyenza Studio").join("Notes")
+    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(".")).join("Documents").join("Nexora").join("Notes")
 }
 
 pub fn lyrics_cache_dir() -> PathBuf {

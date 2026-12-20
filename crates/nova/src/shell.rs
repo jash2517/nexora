@@ -11,7 +11,7 @@
 //! `javascript:`, `shell:`, relative names that would be searched on `PATH`)
 //! is logged and refused. Fixed exceptions: Settings > Apps > Startup
 //! ([`open_startup_settings`]) and Settings > Privacy > Notifications
-//! ([`open_notification_settings`]), constant URIs; Oyenza Studio Recorder's
+//! ([`open_notification_settings`]), constant URIs; Nexora Recorder's
 //! own action links ([`open_recorder_link`]): its fixed scheme and one
 //! percent-encoded value, as `nova_core::recorder` builds them; and an app
 //! by its AppUserModelID in the Apps folder ([`open_app`]), the characters

@@ -1,4 +1,4 @@
-﻿//! The Diorama theme's resting pill: a small window onto a pixel-art place
+//! The Diorama theme's resting pill: a small window onto a pixel-art place
 //! that keeps the day's hours, with the time written in its sky. The
 //! picture is `studio_diorama`'s; this is the app's side of it: what the
 //! moment is (the clock, the sun's times, the battery), where the glass
@@ -525,23 +525,6 @@ mod tests {
         assert_eq!(m.day, 9810);
         assert_eq!(m.clock, Some(Clock { hour: 17, minute: 5, h24: true }));
         assert_eq!((m.lens, moment(&state(18, 0)).lens, moment(&state(5, 59)).lens), (0.0, 1.0, 1.0));
-    }
-
-    #[test]
-    fn with_a_prayer_place_the_sun_keeps_its_hours_there() {
-        use nova_core::prayer::{Clock as Zone, Method, Site, KEMENAG_ISYA_ANGLE, KEMENAG_SUBUH_ANGLE};
-        // Jakarta on 10 November 2026, 12:00 WIB (05:00 UTC), on a
-        // computer keeping WIB: up about 05:26, down about 17:49.
-        let jakarta = Site { lat: -6.2, lng: 106.816, clock: Zone::Fixed(420), h0: -1.0, subuh_angle: KEMENAG_SUBUH_ANGLE, isya_angle: KEMENAG_ISYA_ANGLE, method: Method::Kemenag, hanafi: false };
-        let noon_utc = nova_core::datetime::days_from_civil(2026, 11, 10) * 86_400 + 5 * 3600;
-        let (rise, set) = sun_at(&jakarta, noon_utc, 7 * 3600).expect("Jakarta has a sunrise");
-        assert!((320.0..=335.0).contains(&rise), "sunrise at minute {rise}");
-        assert!((1062.0..=1076.0).contains(&set), "sunset at minute {set}");
-        // The same place seen from a computer an hour ahead (WITA): an hour later on its clock.
-        let (rise_wita, set_wita) = sun_at(&jakarta, noon_utc, 8 * 3600).unwrap();
-        assert_eq!((rise_wita, set_wita), (rise + 60.0, set + 60.0));
-        // Without the add-on, the house's own day.
-        assert_eq!(sun(&state(12, 0)), HOUSE_DAY);
     }
 
     #[test]

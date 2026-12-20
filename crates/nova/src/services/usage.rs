@@ -613,7 +613,8 @@ impl Worker {
     fn reread(&mut self, name: &str) {
         self.cfg = self.alert_cfg();
         let mut alerts = Vec::new();
-        for (i, p) in usage::all().into_iter().enumerate() {
+        for p in usage::all() {
+            let i = at(p.id());
             let wants = p.wants(&self.dirs);
             if self.svcs[i].failed || self.watch.hidden & pace::bit(p.id()) != 0 || !wants.iter().any(|w| matches!(w, Want::Secret(s) if *s == name)) {
                 continue;
@@ -686,14 +687,14 @@ impl Worker {
 /// long) comes after all the others, so their cards don't wait for it.
 #[cfg(target_os = "macos")]
 fn look_order() -> impl Iterator<Item = (usize, &'static dyn Provider)> {
-    let all = usage::all().into_iter().enumerate();
+    let all = usage::all().into_iter().map(|p| (at(p.id()), p));
     all.clone().filter(|(_, p)| !p.runs_programs()).chain(all.filter(|(_, p)| p.runs_programs()))
 }
 
 /// Windows starts no program for the tab: the services in their own order.
 #[cfg(not(target_os = "macos"))]
 fn look_order() -> impl Iterator<Item = (usize, &'static dyn Provider)> {
-    usage::all().into_iter().enumerate()
+    usage::all().into_iter().map(|p| (at(p.id()), p))
 }
 
 /// A service's place in `ProviderId::ALL`, and so in the worker's list.
@@ -824,7 +825,7 @@ fn run_login(program: Option<PathBuf>) {
         Some(p) => format!("{} auth login", quote(&p.to_string_lossy())),
         None => format!("\"${{SHELL:-/bin/zsh}}\" -lic {}", quote("claude auth login")),
     };
-    let script = format!("#!/bin/sh\n# Oyenza Studio's AI tab: Claude Code's own sign-in.\n{login} && echo && echo 'Signed in. Oyenza Studio reads it when you open the AI tab.'\n");
+    let script = format!("#!/bin/sh\n# Nexora's AI tab: Claude Code's own sign-in.\n{login} && echo && echo 'Signed in. Nexora reads it when you open the AI tab.'\n");
     let dir = crate::paths::cache_dir();
     let path = dir.join("Claude Code sign-in.command");
     let _ = std::fs::remove_file(&path);

@@ -35,7 +35,7 @@ PAGE = """<!doctype html>
 <meta http-equiv="refresh" content="0; url={href}">
 <script>location.replace({target} + location.hash)</script>
 </head>
-<body><a href="{href}">Oyenza Studio</a></body>
+<body><a href="{href}">Nexora</a></body>
 </html>
 """
 
@@ -77,7 +77,7 @@ def main(src, out):
         if not CAMPAIGN.fullmatch(camp):
             die(f'campaign "{camp}" for "{code}": a-z, 0-9 and "-", up to 40 characters')
         target = f"/?utm_source={code}&utm_medium=creator&utm_campaign={camp}"
-        page = PAGE.format(title=title.group(1) if title else "Oyenza Studio", preview=preview,
+        page = PAGE.format(title=title.group(1) if title else "Nexora", preview=preview,
                            href=html.escape(target), target=json.dumps(target))
         (out / code).mkdir()
         (out / code / "index.html").write_text(page)

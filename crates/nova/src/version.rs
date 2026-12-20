@@ -10,7 +10,7 @@ const COMMIT: &str = env!("PONI_BUILD_COMMIT");
 /// The UTC day a CI build was made, "25 Oct 2026"; empty for a local build.
 const DAY: &str = env!("PONI_BUILD_DAY");
 
-/// "About Oyenza Studio 0.2.3 (25 Oct 2026)"; a test build adds its commit.
+/// "About Nexora 0.2.3 (25 Oct 2026)"; a test build adds its commit.
 pub fn about_label() -> String {
     label(VERSION, KIND, COMMIT, DAY)
 }
@@ -44,16 +44,16 @@ mod tests {
 
     #[test]
     fn the_about_line_says_which_build_this_is() {
-        assert_eq!(label("0.2.3", "release", "c7d77c8", "25 Oct 2026"), "About Oyenza Studio 0.2.3 (25 Oct 2026)");
-        assert_eq!(label("0.2.3", "test", "c7d77c8", "25 Oct 2026"), "About Oyenza Studio 0.2.3 (test build c7d77c8, 25 Oct 2026)");
-        assert_eq!(label("0.2.3", "local", "", ""), "About Oyenza Studio 0.2.3 (local build)");
-        assert!(about_label().starts_with(&format!("About Oyenza Studio {VERSION}")));
+        assert_eq!(label("0.2.3", "release", "c7d77c8", "25 Oct 2026"), "About Nexora 0.2.3 (25 Oct 2026)");
+        assert_eq!(label("0.2.3", "test", "c7d77c8", "25 Oct 2026"), "About Nexora 0.2.3 (test build c7d77c8, 25 Oct 2026)");
+        assert_eq!(label("0.2.3", "local", "", ""), "About Nexora 0.2.3 (local build)");
+        assert!(about_label().starts_with(&format!("About Nexora {VERSION}")));
     }
 
     #[test]
     fn a_release_opens_its_notes_and_a_test_build_its_commit() {
-        assert_eq!(url("0.2.3", "release", "c7d77c8"), "https://github.com/lucacadalora/oyenza-studio/releases/tag/v0.2.3");
-        assert_eq!(url("0.2.3", "test", "c7d77c8"), "https://github.com/lucacadalora/oyenza-studio/commit/c7d77c8");
-        assert_eq!(url("0.2.3", "local", ""), "https://github.com/lucacadalora/oyenza-studio/releases");
+        assert_eq!(url("0.2.3", "release", "c7d77c8"), "https://github.com/jash2517/nexora/releases/tag/v0.2.3");
+        assert_eq!(url("0.2.3", "test", "c7d77c8"), "https://github.com/jash2517/nexora/commit/c7d77c8");
+        assert_eq!(url("0.2.3", "local", ""), "https://github.com/jash2517/nexora/releases");
     }
 }

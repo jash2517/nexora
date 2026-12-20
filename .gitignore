@@ -1,5 +1,7 @@
 # .NET / Windows
 **/bin/
+!third_party/mediaremote-adapter/bin/
+!third_party/mediaremote-adapter/bin/**
 **/obj/
 **/*.user
 **/*.suo

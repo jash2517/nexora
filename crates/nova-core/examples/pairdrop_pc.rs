@@ -1,5 +1,5 @@
 ﻿//! The PC side of paired phone drop, on any OS, for testing the phone page
-//! and the meeting server end to end with the real Rust code (Oyenza Studio
+//! and the meeting server end to end with the real Rust code (Nexora
 //! itself runs the same `nova_core::pairdrop` behind its island).
 //!
 //! ```text

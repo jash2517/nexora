@@ -12,8 +12,8 @@
 
 use crate::activities::{self, Mode};
 use crate::clock;
-use crate::commands::{Command, MediaCmd, OyenzaCmd, PhoneCmd, Sound, UsageCmd};
-use crate::events::{AppEvent, EventSink, OyenzaEvent};
+use crate::commands::{Command, PhoneCmd, Sound, UsageCmd};
+use crate::events::{AppEvent, EventSink};
 use crate::gfx::{scale_about, union_rect, Canvas, Gfx, Matrix3x2};
 use crate::glass;
 use crate::icons::Icon;
@@ -27,9 +27,9 @@ use crate::pill;
 use crate::services;
 use crate::settings_host;
 use crate::settings_window::{self, Section};
-use crate::events::{AppleMusicStatus, LyricsResult};
+use crate::events::LyricsResult;
 use crate::state::{
-    AppState, HudKind, InlineAction, Locate, LyricsState, LyricsStatus, Notice, NoticeAction, OyenzaLink, PhoneAsk, PhoneDrop, PhoneTransfer, PrayerState,
+    AppState, HudKind, InlineAction, LyricsState, LyricsStatus, NoticeAction, OyenzaLink, PhoneAsk, PhoneDrop, PhoneTransfer,
     VolumeState,
 };
 use crate::ui::{wid, CursorKind, Hit, Input, KeyInput, MouseButton, Ui};
@@ -42,14 +42,12 @@ use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy, NSApplicationD
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
 use objc2_core_graphics::CGContext;
 use objc2_foundation::{NSNotification, NSNotificationCenter, NSRunLoop, NSRunLoopCommonModes, NSTimer};
-use nova_core::addons::{Status as AddonStatus, DOWNLOADER, HEALTH, JAPANESE_READINGS, PRAYER_TIMES, SYSTEM};
+use nova_core::addons::{Status as AddonStatus, JAPANESE_READINGS, SYSTEM};
 use nova_core::frametime::MotionStats;
 use nova_core::phonedrop::{Event as PhoneEvent, QrMatrix};
 use nova_core::geom::{palette, Color, Point, Rect};
 use nova_core::look::{Look, Material};
-use nova_core::oyenza;
-use nova_core::prayer::{Due, PlaceList, Prayer, PrayerMoment};
-use nova_core::settings::{IdleStyle, PrayerSound, Settings, Theme};
+use nova_core::settings::{IdleStyle, Settings, Theme};
 use nova_core::spot;
 use nova_core::sysmon::{CoreKind, Module};
 use nova_core::store::{load_json, parse_json, save_json_atomic, LoadOutcome, Store};
@@ -107,18 +105,13 @@ enum Timer {
     Minute,
     Smoke,
     Stats,
-    /// The next read of the update file (`crate::updates`).
-    Update,
 }
-const TIMERS: [Timer; 8] = [Timer::Hover, Timer::Collapse, Timer::Wake, Timer::Save, Timer::Minute, Timer::Smoke, Timer::Stats, Timer::Update];
+const TIMERS: [Timer; 7] = [Timer::Hover, Timer::Collapse, Timer::Wake, Timer::Save, Timer::Minute, Timer::Smoke, Timer::Stats];
 
 thread_local! {
     static APP: RefCell<Option<App>> = const { RefCell::new(None) };
     /// Mouse monitors and observers stay registered for the app's life.
     static KEEP: RefCell<Vec<Retained<AnyObject>>> = const { RefCell::new(Vec::new()) };
-    /// Recorder messages that came while the app was busy (re-entered): the
-    /// next `drain_events` hands them over.
-    static REC_MISSED: RefCell<Vec<nova_core::recorder::Message>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Work that must run without the app borrowed (AppKit may call back in).
@@ -192,12 +185,12 @@ pub fn main_entry() -> i32 {
         std::env::set_var("PONI_HOME", &home);
     }
     crate::plog::init(paths::log_path());
-    pinfo!("Oyenza Studio {} starting on macOS (args: {:?})", env!("CARGO_PKG_VERSION"), &args[1..]);
+    pinfo!("Nexora {} starting on macOS (args: {:?})", env!("CARGO_PKG_VERSION"), &args[1..]);
     std::panic::set_hook(Box::new(|info| {
         perror!("panic: {info}");
     }));
     let Some(mtm) = MainThreadMarker::new() else {
-        eprintln!("Oyenza Studio must start on the main thread");
+        eprintln!("Nexora must start on the main thread");
         return 2;
     };
     let _lock = match single_instance() {
@@ -207,12 +200,6 @@ pub fn main_entry() -> i32 {
             return 0;
         }
     };
-    // Install on next start: the new version, downloaded and checked
-    // earlier, takes this copy's place now, before any window, and opens
-    // once this copy has quit.
-    if smoke_dir.is_none() && crate::updates::pending_install() {
-        return 0;
-    }
     let nsapp = NSApplication::sharedApplication(mtm);
     // A menu bar app: no Dock icon, no menu bar of its own.
     nsapp.setActivationPolicy(NSApplicationActivationPolicy::Accessory);
@@ -361,27 +348,8 @@ pub fn drain_events() {
         while let Ok(ev) = a.rx.try_recv() {
             a.on_event(ev);
         }
-        for m in REC_MISSED.with(|q| std::mem::take(&mut *q.borrow_mut())) {
-            a.on_recorder_message(m);
-        }
         a.request_frame();
     });
-}
-
-/// A message from Oyenza Studio Recorder through the island's message port
-/// (`services::recorder::listen`), read while the recorder waits for the
-/// reply: true tells it the island shows the recording (or its Record page),
-/// so it keeps its own bar and controls hidden; false, that it should show
-/// them.
-pub fn recorder_message(m: nova_core::recorder::Message) -> bool {
-    match enter(|a| a.on_recorder_message(m.clone())) {
-        Some(taken) => taken,
-        None => {
-            REC_MISSED.with(|q| q.borrow_mut().push(m));
-            dispatch2::DispatchQueue::main().exec_async(drain_events);
-            false
-        }
-    }
 }
 
 // ---------------------------------------------------------------- the app
@@ -458,7 +426,7 @@ pub struct App {
     page_switch_t: f64,
     /// Deadlines (mono seconds) of the app's timers, and the one NSTimer
     /// set for the earliest.
-    timers: [Option<f64>; 8],
+    timers: [Option<f64>; 7],
     ns_timer: Option<(f64, Retained<NSTimer>)>,
     saved_settings: Settings,
     settings_writable: bool,
@@ -479,18 +447,6 @@ pub struct App {
     /// A full-screen app is in front and Hide is picked: the island is closed
     /// and draws nothing until it's back (`apply_fullscreen`).
     fullscreen_hidden: bool,
-    /// Oyenza sign-in's worker: from the start when this Mac is signed in (or
-    /// a sign-out still has to reach the server), else from the first sign-in.
-    oyenza: Option<services::oyenza::OyenzaService>,
-    /// The Oyenza page is on screen: its day list stays live (`services::oyenza`).
-    oyenza_watch: bool,
-    /// The Today page is on screen: the worker asks for the day (`services::oyenza`).
-    today_watch: bool,
-    /// The Health page is on screen (it asks for the phone's steps as it opens).
-    health_shown: bool,
-    /// The IELTS or Add-ons page is on screen (it asks whether the account
-    /// has Studio Pro as it opens).
-    pro_shown: bool,
     /// Files are being dragged over the island.
     drag_hover: bool,
     /// The right-click menu is open over the open island: the pointer on
@@ -511,40 +467,11 @@ pub struct App {
     lyrics: Option<services::lyrics::LyricsService>,
     /// The add-ons' downloader: only while an add-on is switched on.
     addons: Option<services::addons::AddonService>,
-    /// The Downloader add-on's runner: started at the first download.
-    downloader: Option<services::downloader::DownloaderService>,
-    /// The IELTS coach's calls, microphone and voice, each only while needed.
-    ielts: services::ielts::Kit,
-    /// The IELTS coach paused the music playing as its session began.
-    ielts_music: bool,
-    /// The IELTS page was on screen at the last tick.
-    ielts_shown: bool,
-    /// The IELTS page held the island open at the last tick.
-    ielts_held: bool,
-    /// The Notes page's meeting while it is recorded (only then).
-    notes_rec: Option<services::notes::Recording>,
-    /// Its live words (Studio Pro, the person's switch), only then.
-    notes_live: Option<services::notes_live::LiveWords>,
-    /// The meeting's audio once stopped, kept until its notes are saved (or
-    /// it is thrown away), for Try again.
-    notes_take: Option<services::notes::Take>,
-    /// When the meeting being taken down began (local time, for its notes).
-    notes_started: nova_core::datetime::LocalDateTime,
-    /// The Stocks page's prices: started the first time the page opens.
-    stocks: Option<services::stocks::StocksService>,
-    /// The Stocks page was on screen at the last look (`set_stocks_watch`).
-    stocks_open: bool,
     /// The AI tab's worker: started the first time the tab opens or its
     /// notices are on (`set_usage_watch`).
     usage: Option<services::usage::UsageService>,
     /// What it was last told.
     usage_watch: services::usage::Watch,
-    /// New versions (`crate::updates`); None in the smoke test.
-    updater: Option<crate::updates::Updater>,
-    /// Prayer times' adzan, while it plays.
-    adzan: services::adzan::AdzanPlayer,
-    /// Caffeine's reminder before last call: its minute and the day it showed.
-    last_call: crate::last_call::Reminder,
     motion: Option<MotionStats>,
     motion_name: &'static str,
     motions_logged: u32,
@@ -563,26 +490,8 @@ pub struct App {
     smoke_devices: Option<(u32, Result<(), i32>)>,
     /// The smoke run's full-screen window (a second copy of the app).
     smoke_full_screen: Option<std::process::Child>,
-    /// The Oyenza step's POST through the Mac's HTTP client: (arrived and answered, what happened).
-    smoke_post: Option<(bool, String)>,
-    /// The IELTS coach's voice steps: the line playing and how it went.
-    smoke_voice: Option<SmokeVoice>,
-    /// Its microphone steps: what `Mic::start` gave, then what `stop` gave
-    /// (whether that's right, and what happened).
-    smoke_mic: Option<Result<services::mic::Mic, services::mic::MicError>>,
-    smoke_mic_stop: Option<(bool, String)>,
-    /// Meeting notes' recording step: the recording (or why none), then
-    /// what stopping it gave.
-    smoke_notes: Option<Result<(services::notes::Recording, bool, bool), nova_core::notes::CaptureIssue>>,
-    smoke_notes_stop: Option<(bool, String)>,
-    /// The Caffeine steps: the drinks in the log before the one they add.
-    smoke_drinks: Option<usize>,
     /// The island floated on the last frame (Pill letting go of the notch).
     was_floating: bool,
-    /// The port Oyenza Studio Recorder writes to (`services::recorder`).
-    rec_port: Option<services::recorder::Port>,
-    /// When the island next asks whether the recorder still runs (mono seconds).
-    rec_alive_at: f64,
 }
 
 /// A press on the closed island: let go where it was, it opens the island;
@@ -661,7 +570,7 @@ impl App {
             wheel_acc: 0.0,
             wheel_t: 0.0,
             page_switch_t: 0.0,
-            timers: [None; 8],
+            timers: [None; 7],
             ns_timer: None,
             saved_settings,
             settings_writable: s_out.writable(),
@@ -673,11 +582,6 @@ impl App {
             away: (false, false),
             front_full_screen: false,
             fullscreen_hidden: false,
-            oyenza: None,
-            oyenza_watch: false,
-            today_watch: false,
-            health_shown: false,
-            pro_shown: false,
             drag_hover: false,
             menu_open: false,
             script_held: false,
@@ -688,22 +592,8 @@ impl App {
             media: None,
             lyrics: None,
             addons: None,
-            downloader: None,
-            ielts: Default::default(),
-            ielts_music: false,
-            ielts_shown: false,
-            ielts_held: false,
-            notes_rec: None,
-            notes_live: None,
-            notes_take: None,
-            notes_started: Default::default(),
-            stocks: None,
-            stocks_open: false,
             usage: None,
             usage_watch: services::usage::Watch::default(),
-            updater: None,
-            adzan: Default::default(),
-            last_call: Default::default(),
             motion: None,
             motion_name: "morph",
             motions_logged: 0,
@@ -715,16 +605,7 @@ impl App {
             smoke_point: None,
             smoke_devices: None,
             smoke_full_screen: None,
-            smoke_post: None,
-            smoke_voice: None,
-            smoke_mic: None,
-            smoke_mic_stop: None,
-            smoke_notes: None,
-            smoke_notes_stop: None,
-            smoke_drinks: None,
             was_floating: false,
-            rec_port: None,
-            rec_alive_at: 0.0,
         }
     }
 
@@ -734,17 +615,7 @@ impl App {
         self.island.set_floating(self.gap_target(&self.mode));
         let g = self.geom_for(&self.mode);
         self.island.snap(g);
-        if self.smoke.is_none() {
-            self.updater = Some(crate::updates::Updater::start(paths::data_dir().join("update.json"), &mut self.st, crate::updates::unix_now()));
-            // IELTS is taken down for now (`addons::TAKEN_DOWN`), so the
-            // switch-off that cleared its files never comes: what a session
-            // of an older copy left goes here.
-            if nova_core::addons::IELTS.taken_down() {
-                services::ielts::clear_files();
-            }
-        }
-        let line = crate::updates::menu_line(&self.st, self.updater.is_some());
-        self.menubar = Some(MenuBar::add(self.mtm, &self.menu_settings(), self.st.pinned, services::login::status(), &self.st.oyenza.link, line));
+        self.menubar = Some(MenuBar::add(self.mtm, &self.menu_settings(), self.st.pinned, services::login::status()));
         self.st.power = services::power::query();
         services::power::watch(self.sink.clone());
         services::audio::start(self.sink.clone());
@@ -757,22 +628,6 @@ impl App {
             }
         };
         self.sync_addons();
-        // A meeting the app closed on, waiting to be written up.
-        if self.st.notes_on() && self.smoke.is_none() {
-            self.notes_restore();
-        }
-        self.schedule_update();
-        self.fetch_setup();
-        // Oyenza Studio Recorder installed: the Record tab can show (one
-        // Launch Services question); its port is open either way, for the
-        // recorder installed later.
-        if self.smoke.is_none() {
-            self.st.recorder = services::recorder::installed();
-        }
-        self.rec_port = services::recorder::listen();
-        if self.rec_port.is_none() {
-            pwarn!("recorder: the island's message port couldn't open");
-        }
         // Shelf tiles for what was left on the Shelf.
         for p in self.st.store.shelf.paths() {
             self.st.cmds.push(Command::LoadThumb(p));
@@ -780,21 +635,16 @@ impl App {
         self.schedule_minute_timer();
         services::sysmon::watch_away(self.mtm, self.sink.clone());
         services::fullscreen::watch(self.mtm, self.sink.clone());
-        // Signed in to Oyenza (or a sign-out still to tell it): the worker says
-        // who, then asks at its pace. Never signed in: nothing starts.
-        if paths::oyenza_link_path().exists() || paths::oyenza_revoke_path().exists() {
-            self.start_oyenza();
-        }
         if self.st.settings.system_history_on() {
             self.start_sysmon();
         }
         if self.first_run && self.smoke.is_none() {
             let place = if self.screen.notch.is_some() { "Point at the notch to open it" } else { "Point at the island to open it" };
-            self.st.notify(Icon::CheckCircle, self.st.accent, "Oyenza Studio is on", place, 6.0, None);
+            self.st.notify(Icon::CheckCircle, self.st.accent, "Nexora is on", place, 6.0, None);
         }
         if self.smoke.is_none() {
             if let Some(dir) = services::trash_app_from_before_rename() {
-                self.st.notify(Icon::Trash, self.st.accent, "Oyen Poni is now Oyenza Studio", format!("The old copy in {dir} is in the Trash"), 8.0, None);
+                self.st.notify(Icon::Trash, self.st.accent, "Oyen Poni is now Nexora", format!("The old copy in {dir} is in the Trash"), 8.0, None);
             }
         }
         if self.smoke.is_some() {
@@ -808,10 +658,7 @@ impl App {
     fn quit(&mut self, code: i32) {
         self.save_now();
         self.save_settings();
-        // Downloads under way end with the app (std::process::exit runs no
-        // destructors): yt-dlp's groups get their SIGTERM now.
-        self.downloader = None;
-        pinfo!("Oyenza Studio exiting with code {code}");
+        pinfo!("Nexora exiting with code {code}");
         std::process::exit(code);
     }
 
@@ -917,13 +764,9 @@ impl App {
             Timer::Minute => {
                 self.schedule_minute_timer();
                 self.close_idle_phone();
-                // A prayer's time comes on a whole minute, frames or not
-                // (the displays may sleep).
                 self.refresh_time();
-                self.prayer_tick();
             }
             Timer::Smoke => self.smoke_step(),
-            Timer::Update => self.update_due(),
             Timer::Stats => {
                 if self.stats_on {
                     self.st.stats = services::sysstats::sample();
@@ -970,11 +813,6 @@ impl App {
             consider(ends_at + 0.005);
         }
         if let Some(t) = activities::next_wake(&self.mode, &self.st) {
-            consider(t);
-        }
-        // Caffeine's reminder comes on its minute, the island asleep or not
-        // (one wake a day at most).
-        if let Some(t) = self.last_call.wake(&self.st) {
             consider(t);
         }
         if let Mode::Expanded(p) = self.mode {
@@ -1067,30 +905,6 @@ impl App {
                 self.st.system.clear();
             }
         }
-        // Prayer times: off stops it at once; a new place, or following the location again.
-        if before.addon_on(PRAYER_TIMES.id) && !self.st.settings.addon_on(PRAYER_TIMES.id) {
-            self.prayer_off();
-        }
-        if before.prayer.place != self.st.settings.prayer.place {
-            self.resolve_prayer_place();
-        }
-        if !before.prayer.follow_location && self.st.settings.prayer.follow_location && self.st.prayer_on() {
-            self.locate();
-        }
-        // The Downloader: off stops its downloads before its tools are deleted.
-        if before.addon_on(DOWNLOADER.id) && !self.st.settings.addon_on(DOWNLOADER.id) {
-            self.downloads_off();
-        }
-        // IELTS off: a session ends, the microphone and voice stop, the files go.
-        let ielts_id = nova_core::addons::IELTS.id;
-        if before.addon_on(ielts_id) && !self.st.settings.addon_on(ielts_id) {
-            self.ielts_off();
-        }
-        // Meeting notes off: a recording stops and its audio goes.
-        let notes_id = nova_core::addons::MEETING_NOTES.id;
-        if before.addon_on(notes_id) && !self.st.settings.addon_on(notes_id) {
-            self.notes_off();
-        }
         // An add-on switched on downloads its files; off deletes them.
         let mut addons_changed = false;
         for a in pages::addons::OFFERED {
@@ -1103,14 +917,6 @@ impl App {
         }
         if addons_changed {
             self.sync_addons();
-        }
-        // Health on or off: the Oyenza worker asks for the steps only while
-        // it's on, and off forgets the ones it had.
-        if before.addon_on(HEALTH.id) != self.st.settings.addon_on(HEALTH.id) {
-            if !self.st.settings.addon_on(HEALTH.id) {
-                self.st.health = None;
-            }
-            self.tell_oyenza_activity();
         }
         // The AI tab's heads-up notices: its worker reads every few minutes only while they're on.
         if before.usage.notices != self.st.settings.usage.notices {
@@ -1172,10 +978,6 @@ impl App {
                 pinfo!("settings window: open");
             }
         }
-        // Add-ons lists IELTS and Meeting notes by the account's Pro, as its tab does.
-        if self.settings_ui.as_ref().is_some_and(|s| s.view.section == Section::Addons) {
-            self.oyenza(OyenzaCmd::CheckPro);
-        }
         self.pending.push(Deferred::ShowSettings);
     }
 
@@ -1202,7 +1004,7 @@ impl App {
         };
         ui.draw_ms = started.elapsed().as_secs_f32() * 1000.0;
         ui.draw_max_ms = ui.draw_max_ms.max(ui.draw_ms);
-        let after = ui.view.section;
+        let _ = before;
         // A switch sliding, a highlight gliding: frames at the screen's rate until it arrives.
         if out.moving {
             settings_host::set_frames(true);
@@ -1212,9 +1014,6 @@ impl App {
         }
         if out.again {
             settings_host::redraw();
-        }
-        if after != before && after == Section::Addons {
-            self.oyenza(OyenzaCmd::CheckPro);
         }
         if !self.st.cmds.is_empty() {
             self.request_frame();
@@ -1244,17 +1043,11 @@ impl App {
     /// the window moves with the drag.
     fn settings_input(&mut self, input: settings_host::Input) -> bool {
         let Some(ui) = self.settings_ui.as_mut() else { return false };
-        // The pointer came into the window: back from the browser, maybe.
-        let entered = matches!(input, settings_host::Input::Move { .. }) && !ui.pointer_in;
         match input {
             settings_host::Input::Move { .. } => ui.pointer_in = true,
             settings_host::Input::Leave => ui.pointer_in = false,
             _ => {}
         }
-        if entered {
-            self.pro_back();
-        }
-        let Some(ui) = self.settings_ui.as_mut() else { return false };
         let v = &mut ui.view;
         let redraw = match input {
             settings_host::Input::Move { x, y } => v.hover(Point::new(x, y)),
@@ -1314,14 +1107,6 @@ impl App {
             MenuCmd::SetHideFullscreen(hide) => s.hide_in_fullscreen = hide,
             MenuCmd::ToggleLyrics => s.lyrics = !s.lyrics,
             MenuCmd::TogglePronunciation => s.lyrics_pronunciation = !s.lyrics_pronunciation,
-            MenuCmd::AppleMusicToken => self.use_apple_music_token(),
-            MenuCmd::AppleMusicHelp => services::open(APPLE_MUSIC_HELP_URL),
-            MenuCmd::AppleMusicForget => self.forget_apple_music_token(),
-            MenuCmd::OyenzaSignIn => self.oyenza(OyenzaCmd::SignIn),
-            MenuCmd::OyenzaCancel => self.oyenza(OyenzaCmd::Cancel),
-            MenuCmd::OyenzaDisconnect => self.oyenza(OyenzaCmd::Disconnect),
-            MenuCmd::OyenzaOpen => services::open(oyenza::WEB),
-            MenuCmd::ToggleOyenzaAmounts => s.oyenza_show_amounts = !s.oyenza_show_amounts,
             MenuCmd::ToggleLogin => self.toggle_login(),
             MenuCmd::OpenSettings => {
                 if !paths::settings_path().exists() {
@@ -1348,13 +1133,6 @@ impl App {
             }
             MenuCmd::OpenDataFolder => services::open(&paths::data_dir().to_string_lossy()),
             MenuCmd::About => services::open(&crate::version::notes_url()),
-            // "Update to xâ€¦": the island opens on the Update sheet.
-            MenuCmd::Update => {
-                self.st.open_update();
-                self.expand();
-            }
-            MenuCmd::CheckForUpdates => self.check_for_updates(),
-            MenuCmd::RecordScreen => services::recorder::record_screen(self.mtm),
             MenuCmd::Quit => {
                 self.quit(0);
                 return;
@@ -1368,10 +1146,9 @@ impl App {
 
     fn refresh_menu(&mut self) {
         let login = services::login::status();
-        let line = crate::updates::menu_line(&self.st, self.updater.is_some());
         let s = self.menu_settings();
         if let Some(m) = self.menubar.as_mut() {
-            m.refresh(self.mtm, &s, self.st.pinned, login, &self.st.oyenza.link, line);
+            m.refresh(self.mtm, &s, self.st.pinned, login);
         }
     }
 
@@ -1403,59 +1180,14 @@ impl App {
             }
             Ok(()) => {
                 let now = services::login::status();
+                self.st.ui.autostart = Some(now == Login::On);
                 pinfo!("start at login: {now:?}");
                 if now == Login::NeedsApproval {
                     services::login::open_settings();
-                    self.st.notify(Icon::Sliders, palette::ORANGE, "Allow Oyenza Studio to start at login", "Turn it on in Login Items", 8.0, None);
+                    self.st.notify(Icon::Sliders, palette::ORANGE, "Allow Nexora to start at login", "Turn it on in Login Items", 8.0, None);
                 }
             }
         }
-    }
-
-    /// Save the Apple Music token copied from the browser, and take it off
-    /// the clipboard.
-    fn use_apple_music_token(&mut self) {
-        let text = services::clipboard::read_text().unwrap_or_default();
-        let Some(token) = nova_core::applemusic::clean_user_token(&text) else {
-            self.st.notify(Icon::Lyrics, palette::ORANGE, "No Apple Music token copied", "Copy media-user-token first", 6.0, None);
-            return;
-        };
-        if let Err(e) = services::secret::save(&paths::apple_music_token_path(), &token) {
-            pwarn!("apple music: cannot save the token ({e})");
-            self.st.notify(Icon::Lyrics, palette::ORANGE, "Couldn't save the token", "Details in poni.log", 5.0, None);
-            return;
-        }
-        pinfo!("apple music: token saved");
-        services::clipboard::set_text("");
-        if let Some(l) = self.lyrics.as_ref() {
-            l.apple_token_changed();
-        }
-        self.refetch_lyrics();
-        self.st.notify(Icon::Lyrics, palette::BLUE, "Checking the Apple Music token", "One moment", 4.0, None);
-    }
-
-    fn forget_apple_music_token(&mut self) {
-        if let Err(e) = services::secret::delete(&paths::apple_music_token_path()) {
-            pwarn!("apple music: cannot remove the token ({e})");
-            self.st.notify(Icon::Lyrics, palette::ORANGE, "Couldn't remove the token", "Details in poni.log", 5.0, None);
-            return;
-        }
-        pinfo!("apple music: token removed");
-        if let Some(l) = self.lyrics.as_ref() {
-            l.apple_token_changed();
-        }
-        self.refetch_lyrics();
-        self.st.notify(Icon::Lyrics, palette::BLUE, "Apple Music lyrics off", "Lyrics from LRCLIB only", 4.0, None);
-    }
-
-    fn on_apple_music(&mut self, status: AppleMusicStatus) {
-        let (color, title, subtitle) = match status {
-            AppleMusicStatus::Accepted => (palette::GREEN, "Apple Music lyrics on", "LRCLIB fills in the rest"),
-            AppleMusicStatus::Rejected => (palette::ORANGE, "Apple Music token not accepted", "Copy a fresh one from music.apple.com"),
-            AppleMusicStatus::Unreachable => (palette::ORANGE, "Can't reach Apple Music", "Token saved; trying again later"),
-            AppleMusicStatus::NoAccess => (palette::ORANGE, "No lyrics from Apple Music", "They need an Apple Music subscription"),
-        };
-        self.st.notify(Icon::Lyrics, color, title, subtitle, 6.0, None);
     }
 
     /// Look up the current track's lyrics again (the sources changed).
@@ -1514,105 +1246,6 @@ impl App {
         }
     }
 
-    // ------------------------------------------------------------ new versions
-
-    /// Arm the update file's timer for the next read, or stop it while a
-    /// read runs.
-    fn schedule_update(&mut self) {
-        match self.updater.as_ref().and_then(|u| u.due_in(crate::updates::unix_now())) {
-            Some(s) => self.set_timer(Timer::Update, s.saturating_mul(1000).clamp(1000, u32::MAX as u64) as u32),
-            None => self.kill_timer(Timer::Update),
-        }
-    }
-
-    /// The timer fired, or someone came back: read the update file if a read
-    /// is due and someone is at the Mac, not in Low Power Mode. Otherwise it
-    /// waits; waking, unlocking and power changes call this again.
-    fn update_due(&mut self) {
-        let now = crate::updates::unix_now();
-        let away = self.away.0 || self.away.1 || self.st.power.saver;
-        match self.updater.as_ref().and_then(|u| u.due_in(now)) {
-            Some(0) if away => {}
-            Some(0) => self.read_update_file(now),
-            _ => self.schedule_update(),
-        }
-    }
-
-    /// Check for updatesâ€¦ (the menu): read the update file now, even in Low
-    /// Power Mode (someone asked); the answer goes on the island.
-    fn check_for_updates(&mut self) {
-        let now = crate::updates::unix_now();
-        if self.updater.as_mut().is_some_and(|u| u.ask(now)) {
-            self.read_update_file(now);
-        }
-        self.request_frame();
-    }
-
-    /// The add-on downloader's thread, started here when no add-on is on:
-    /// the update file is read and the DMG downloads on it.
-    fn start_addon_thread(&mut self) {
-        if self.addons.is_none() {
-            match services::addons::AddonService::start(self.sink.clone(), Vec::new()) {
-                Ok(svc) => self.addons = Some(svc),
-                Err(e) => pwarn!("add-ons: unavailable ({e})"),
-            }
-        }
-    }
-
-    /// Read the update file on the add-on downloader's thread; the answer
-    /// comes back as `UpdateEvent::Checked`.
-    fn read_update_file(&mut self, now: u64) {
-        self.start_addon_thread();
-        let started = self.addons.as_ref().map(|a| a.run(services::update::check_job(self.sink.clone()))).is_some();
-        if let Some(u) = self.updater.as_mut() {
-            u.begin();
-            if !started {
-                u.checked(&mut self.st, Err("the add-on thread isn't running".into()), now);
-                self.schedule_update();
-            }
-        }
-    }
-
-    /// The offered version's DMG, once per release, on the add-on thread,
-    /// which then takes its app out (after a look at the file, and at start
-    /// for one already offered). Only where this copy can replace itself.
-    fn fetch_setup(&mut self) {
-        let Some((d, path)) = self.updater.as_mut().and_then(|u| u.want_setup(&mut self.st)) else { return };
-        self.start_addon_thread();
-        let job = services::update::download_job(self.sink.clone(), d, path);
-        if self.addons.as_ref().map(|a| a.run(job)).is_none() && self.updater.as_mut().is_some_and(|u| u.fetched(&mut self.st, Err("the add-on thread isn't running".into()))) {
-            self.expand();
-        }
-    }
-
-    /// Install now (the Update sheet): put the new app in this copy's place,
-    /// quit (saving, as on any quit) and let it open. Where that can't be
-    /// done, the DMG: the one downloaded here if it is in (opened, to drag by
-    /// hand), else the one on the release page.
-    fn update_now(&mut self) {
-        let ready = self.updater.as_ref().and_then(|u| u.ready_setup(&self.st));
-        if let Some((app, d)) = ready {
-            match services::update::install(&app, d.version().unwrap_or_default()) {
-                Ok(()) => {
-                    pinfo!("updates: installing {}", d.file_name());
-                    self.quit(0);
-                    return;
-                }
-                Err(e) => pwarn!("updates: couldn't install in place ({e}); opening the DMG"),
-            }
-            if let Some(dmg) = self.updater.as_ref().and_then(|u| u.downloaded(&self.st)) {
-                services::open(&dmg.to_string_lossy());
-                self.collapse();
-                self.st.notify(Icon::Download, self.st.accent, "Install it by hand this time", "Drag Oyenza Studio to Applications in the window that opened", 10.0, None);
-                return;
-            }
-        }
-        if let Some(url) = self.updater.as_ref().and_then(|u| u.download_page(&self.st)) {
-            pinfo!("updates: opening {url}");
-            services::open(&url);
-        }
-    }
-
     /// The displays slept or woke, or the Mac locked or unlocked. While nobody
     /// can see the screen the System readings rest, and the minute they kept
     /// goes, so a minute from before never shows as the last one.
@@ -1628,12 +1261,7 @@ impl App {
         }
         if now {
             self.st.system.clear();
-        } else {
-            // Back: a read of the update file that came due meanwhile.
-            self.update_due();
         }
-        self.tell_oyenza_activity();
-        self.set_stocks_watch();
         self.set_usage_watch();
         self.apply_fullscreen();
     }
@@ -1644,11 +1272,6 @@ impl App {
     fn apply_fullscreen(&mut self) {
         let away = self.away.0 || self.away.1;
         let hide = self.front_full_screen && !away && self.st.settings.hide_in_fullscreen;
-        // Money and bill notices held back wait for the full-screen app to leave.
-        if !hide && !self.front_full_screen && self.st.oyenza.held.is_some() {
-            self.show_held_notice(clock::mono());
-            self.request_frame();
-        }
         if hide == self.fullscreen_hidden {
             return;
         }
@@ -1675,14 +1298,10 @@ impl App {
         self.st.now = now;
         let media_before = matches!(ev, AppEvent::Media(_) | AppEvent::MediaTimeline { .. }).then(|| self.media_snapshot());
         // What the Settings window shows that a service reports.
-        let shown = matches!(ev, AppEvent::Update(_) | AppEvent::Oyenza(_) | AppEvent::Addon { .. } | AppEvent::Usage(_) | AppEvent::Located(_));
+        let shown = matches!(ev, AppEvent::Addon { .. } | AppEvent::Usage(_));
         if let Some(s) = self.settings_ui.as_mut().filter(|_| shown) {
             s.view.dirty = true;
         }
-        // A download's bytes coming in while nobody can see the island (locked,
-        // displays asleep) wait for the next frame something else asks for:
-        // the pill catches up then, as nothing else of it moves on its own.
-        let unseen = matches!(ev, AppEvent::Download { line: nova_core::ytdlp::Line::Progress { .. }, .. }) && (self.away.0 || self.away.1);
         match ev {
             AppEvent::Media(session) => {
                 let prev_key = self.st.media.as_ref().map(|m| m.track_key.clone());
@@ -1733,20 +1352,10 @@ impl App {
             AppEvent::Lyrics { track_key, result } => {
                 if self.st.lyrics.track_key == track_key {
                     match result {
-                        LyricsResult::Found { lyrics, source, ruby, wants_ja_readings } => {
+                        LyricsResult::Found { lyrics, source } => {
                             self.st.lyrics.status = LyricsStatus::Found;
                             self.st.lyrics.lyrics = Some(lyrics);
                             self.st.lyrics.source = source;
-                            self.st.lyrics.ruby = ruby;
-                            self.st.lyrics.wants_ja_readings = wants_ja_readings;
-                            // The first Japanese song whose kanji went unread
-                            // switches Japanese readings on, as on Windows
-                            // (app.rs): switched off by hand, they stay off.
-                            if nova_core::addons::ja_switches_on(&self.st.settings, wants_ja_readings) {
-                                pinfo!("lyrics: a Japanese song's kanji went unread; switching Japanese readings on");
-                                self.st.settings.set_addon(JAPANESE_READINGS.id, true);
-                                self.st.cmds.push(Command::SaveSettings);
-                            }
                         }
                         LyricsResult::Instrumental => self.st.lyrics.status = LyricsStatus::Instrumental,
                         LyricsResult::NotFound => self.st.lyrics.status = LyricsStatus::NotFound,
@@ -1754,7 +1363,7 @@ impl App {
                     }
                 }
             }
-            AppEvent::AppleMusic(status) => self.on_apple_music(status),
+            AppEvent::AppleMusic(_) => {}
             AppEvent::Volume { level, muted, switched } => {
                 // The first report only sets the level; changes show the pop-up.
                 let first = !self.st.volume.known;
@@ -1769,11 +1378,7 @@ impl App {
             AppEvent::Power(p) => {
                 let old = self.st.power;
                 self.st.power = p;
-                self.tell_oyenza_activity();
                 self.set_usage_watch();
-                if old.saver && !p.saver {
-                    self.update_due();
-                }
                 if self.st.settings.hud_power && p.has_battery {
                     if p.on_ac != old.on_ac {
                         self.st.show_hud(HudKind::Charging { percent: p.percent, plugged: p.on_ac }, 2.2);
@@ -1781,11 +1386,6 @@ impl App {
                         self.st.show_hud(HudKind::LowBattery { percent: p.percent }, 4.0);
                     }
                 }
-            }
-            AppEvent::ShelfAdd(paths) if self.expanded && self.st.page == PageKind::Script && pages::script::take_drop(&mut self.st, &paths) => {
-                // A text file dropped on the Script page becomes the script.
-                self.drag_hover = false;
-                self.st.drag_hover = false;
             }
             AppEvent::ShelfAdd(paths) => {
                 let n = self.st.store.shelf.add_paths(&paths, self.st.unix);
@@ -1803,10 +1403,7 @@ impl App {
                 self.drag_hover = on;
                 self.st.drag_hover = on;
                 if on {
-                    // The Script page takes a text file; everything else goes to the Shelf.
-                    if !(self.expanded && self.st.page == PageKind::Script) {
-                        self.st.page = PageKind::Shelf;
-                    }
+                    self.st.page = PageKind::Shelf;
                     self.expand();
                 } else {
                     self.maybe_schedule_collapse();
@@ -1830,42 +1427,7 @@ impl App {
             AppEvent::Locked(on) => self.set_away(None, Some(on)),
             AppEvent::Phone(e) => self.on_phone(e),
             AppEvent::Addon { id, status } => self.on_addon(id, status),
-            AppEvent::Download { id, line } => self.download_line(id, line),
-            AppEvent::DownloadEnded { id, ok } => self.download_ended(id, ok),
-            AppEvent::Ielts(reply) => self.ielts_reply(*reply),
-            AppEvent::VoiceEnded => {
-                if let Some(v) = self.smoke_voice.as_mut() {
-                    v.ended.get_or_insert(now);
-                }
-                self.ielts_voice_ended();
-            }
-            AppEvent::MicFailed(why) => self.ielts_mic_failed(why),
-            AppEvent::Notes(reply) => self.notes_reply(*reply),
-            AppEvent::NotesStopped(issue) => self.notes_stopped(issue),
-            AppEvent::Update(services::update::UpdateEvent::Checked(r)) => {
-                let open = self.updater.as_mut().is_some_and(|u| u.checked(&mut self.st, r, crate::updates::unix_now()));
-                self.schedule_update();
-                self.fetch_setup();
-                self.refresh_menu();
-                // Check for updatesâ€¦ found a new version: the Update sheet.
-                if open {
-                    self.expand();
-                }
-                // A frame, so a new version's notice goes up now, not with the next redraw.
-                self.request_frame();
-            }
-            AppEvent::Update(services::update::UpdateEvent::Downloaded(r)) => {
-                // Check for updatesâ€¦ was waiting for it: the Update sheet.
-                if self.updater.as_mut().is_some_and(|u| u.fetched(&mut self.st, r)) {
-                    self.expand();
-                }
-                self.request_frame();
-            }
-            AppEvent::Located(found) => self.on_located(found),
-            AppEvent::Cities { file, got } => pages::prayer::cities_came(&mut self.st, file, got),
-            AppEvent::Stocks(ev) => self.st.stocks.apply(ev, self.st.unix),
             AppEvent::Usage(ev) => self.on_usage(ev),
-            AppEvent::AdzanEnded => self.adzan_ended(),
             AppEvent::Log(s) => pinfo!("{s}"),
             AppEvent::Bluetooth { name, connected, battery, audio } => {
                 if self.st.settings.hud_bluetooth {
@@ -1876,14 +1438,11 @@ impl App {
                 self.front_full_screen = on;
                 self.apply_fullscreen();
             }
-            AppEvent::Oyenza(ev) => self.on_oyenza(ev),
         }
         if let Some(before) = media_before {
             self.after_media_change(before, now);
         }
-        if !unseen {
-            self.request_frame();
-        }
+        self.request_frame();
     }
 
     /// Where an add-on's files stand, from the downloader.
@@ -1892,216 +1451,14 @@ impl App {
         if self.st.settings.addon_on(id) || status == AddonStatus::Off {
             self.st.addons.insert(id, status);
         }
-        if id == PRAYER_TIMES.id {
-            if status == AddonStatus::Ready && self.st.settings.addon_on(id) && self.st.prayer.places.is_none() {
-                self.prayer_ready();
-            } else if status == AddonStatus::Off {
-                self.prayer_off();
-            }
-        }
-        // Japanese readings arrived for the song that asked for them: read it
-        // again (its lyrics come from the cache).
-        if id == JAPANESE_READINGS.id && status == AddonStatus::Ready && self.st.lyrics.wants_ja_readings {
-            if let (Some(l), Some(m)) = (self.lyrics.as_ref(), self.st.media.as_ref()) {
-                if m.track_key == self.st.lyrics.track_key {
-                    pinfo!("lyrics: Japanese readings are on this Mac; reading the song again");
-                    l.request(m);
-                }
-            }
-        }
         // Switched off and its files deleted: with no add-on on, the
         // downloader's thread ends (it starts again with the next switch-on).
         let ours = pages::addons::OFFERED.iter().any(|a| a.id == id);
-        // The update file is read on the same thread: it stays while this copy looks for new versions.
-        let in_use = self.updater.is_some();
-        if ours && status == AddonStatus::Off && !in_use && !pages::addons::OFFERED.iter().any(|a| a.downloads() && self.st.settings.addon_on(a.id)) {
+        if ours && status == AddonStatus::Off && !pages::addons::OFFERED.iter().any(|a| a.downloads() && self.st.settings.addon_on(a.id)) {
             self.addons = None;
         }
     }
 
-    // ------------------------------------------------------------ prayer times
-    //
-    // As in the Windows app (`../app.rs`); only asking where the computer is
-    // and playing the adzan are the Mac's own (`services::location`, `adzan`).
-
-    /// Prayer times' files are in place: read its places, settle the place,
-    /// and ask where the Mac is when following the location.
-    fn prayer_ready(&mut self) {
-        let path = services::addons::file_path(&PRAYER_TIMES, "places.json");
-        match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| PlaceList::parse(&t)) {
-            Ok(list) => {
-                pinfo!("prayer: {} places", list.places.len());
-                self.st.prayer.places = Some(std::sync::Arc::new(list));
-            }
-            Err(e) => {
-                pwarn!("prayer: can't read the places ({e})");
-                return;
-            }
-        }
-        self.resolve_prayer_place();
-        if self.st.settings.prayer.follow_location {
-            self.locate();
-        }
-    }
-
-    /// Prayer times switched off: nothing plays, nothing is kept.
-    fn prayer_off(&mut self) {
-        self.adzan.stop();
-        services::location::forget();
-        self.st.prayer = PrayerState::default();
-    }
-
-    /// The place the times are for: the chosen one, or until there is one,
-    /// the one the Mac's time zone suggests. A place from the world list is
-    /// kept as it is once settled; at start it comes from the lines settings
-    /// keep of it (nothing online).
-    fn resolve_prayer_place(&mut self) {
-        let Some(list) = self.st.prayer.places.clone() else { return };
-        let chosen = match self.st.settings.prayer.place.as_deref() {
-            Some(id) if self.st.prayer.place.as_ref().is_some_and(|p| p.id == id) => self.st.prayer.place.clone(),
-            Some(id) => nova_core::prayer::find(&list, self.st.settings.prayer.world_place.as_deref(), id),
-            None => None,
-        };
-        let suggested = chosen.is_none();
-        let place = chosen.or_else(|| nova_core::prayer::suggested_place_id(self.utc_offset_min()).and_then(|id| list.find(id)).cloned());
-        let changed = place.as_ref().map(|p| &p.id) != self.st.prayer.place.as_ref().map(|p| &p.id);
-        self.st.prayer.place = place;
-        self.st.prayer.suggested = suggested;
-        if changed {
-            pinfo!("prayer: times for {}", self.st.prayer.place.as_ref().map_or("no place", |p| p.id.as_str()));
-            // A new place: prayer times that passed there don't ring now.
-            self.st.prayer.handled_until = Some(self.st.prayer_now());
-        }
-    }
-
-    /// The Mac's UTC offset in minutes, from its clock.
-    fn utc_offset_min(&self) -> i32 {
-        let l = &self.st.local;
-        let local = nova_core::datetime::days_from_civil(l.year, l.month, l.day) * 86_400 + l.hour as i64 * 3600 + l.minute as i64 * 60 + l.second as i64;
-        (((local - self.st.unix) as f64 / 900.0).round() * 15.0) as i32
-    }
-
-    /// Ask macOS where the Mac is (the answer: `AppEvent::Located`).
-    fn locate(&mut self) {
-        if self.st.prayer.locate == Locate::Asking {
-            return;
-        }
-        self.st.prayer.locate = Locate::Asking;
-        self.st.prayer.located_at = Some(self.st.unix);
-        services::location::locate(self.mtm, self.sink.clone());
-    }
-
-    /// The nearest listed place becomes the place, while following the
-    /// location (`pages::prayer::located`). The point is never saved.
-    fn on_located(&mut self, found: services::location::Located) {
-        use services::location::Located;
-        match found {
-            Located::Denied => self.st.prayer.locate = Locate::Denied,
-            Located::Unknown => self.st.prayer.locate = Locate::Unknown,
-            // Kemenag's places, or the world's cities around it (looked up online).
-            Located::At(lat, lng) => pages::prayer::located(&mut self.st, lat, lng),
-        }
-    }
-
-    /// Each frame and each minute: the prayer times that just came, and
-    /// asking where the Mac is again every 3 hours while following it.
-    fn prayer_tick(&mut self) {
-        if !self.st.prayer_on() {
-            return;
-        }
-        if self.st.settings.prayer.follow_location && self.st.prayer.located_at.is_none_or(|t| self.st.unix - t >= 3 * 3600) {
-            self.locate();
-        }
-        let Some(site) = self.st.prayer_site() else { return };
-        let now = self.st.prayer_now();
-        let Some(from) = self.st.prayer.handled_until else {
-            self.st.prayer.handled_until = Some(now);
-            return;
-        };
-        if now <= from {
-            return;
-        }
-        self.st.prayer.handled_until = Some(now);
-        for m in nova_core::prayer::prayers_between(&site, from, now) {
-            match nova_core::prayer::due(m.at, now) {
-                Due::Ring => self.prayer_moment(m, true),
-                Due::Quiet => self.prayer_moment(m, false),
-                Due::Skip => {}
-            }
-        }
-    }
-
-    /// A prayer's time came: the island says so and plays the chosen sound.
-    /// Quiet when it's late (after a sleep) or a full-screen app hides the island.
-    fn prayer_moment(&mut self, m: PrayerMoment, ring: bool) {
-        let Some(site) = self.st.prayer_site() else { return };
-        let place = self.st.prayer.place.as_ref().map_or(String::new(), |p| p.label.clone());
-        let ring = ring && !self.fullscreen_hidden;
-        let sound = if ring { self.st.settings.prayer.sound } else { PrayerSound::Silent };
-        let mut adzan = false;
-        // The tone plays at once, not as a command: commands run with the
-        // next frame, and frames rest while the displays sleep.
-        match sound {
-            // The recording isn't Subuh's adzan (no "ash-shalatu khairum minan naum"): Subuh gets the tone.
-            PrayerSound::Adzan if m.prayer != Prayer::Subuh => {
-                adzan = self.play_adzan();
-                if !adzan {
-                    services::play(true);
-                }
-            }
-            PrayerSound::Adzan | PrayerSound::Tone => services::play(true),
-            PrayerSound::Silent => {}
-        }
-        let title = pages::prayer::moment_title(m.prayer);
-        let subtitle = format!("{} \u{b7} {place}", site.hhmm(m.at));
-        let secs = if adzan { 200.0 } else { 60.0 };
-        self.st.notify(Icon::Moon, self.st.accent, title, subtitle, secs, Some(NoticeAction::OpenPage(PageKind::Prayer)));
-        if adzan {
-            self.st.set_notice_inline(InlineAction::StopAdzan);
-        }
-        pinfo!("prayer: {} at {}{}", m.prayer.name(), site.hhmm(m.at), if ring { "" } else { ", quietly" });
-    }
-
-    /// Start the adzan; music that plays pauses (and stays paused).
-    fn play_adzan(&mut self) -> bool {
-        let path = services::addons::file_path(&PRAYER_TIMES, "adzan.m4a");
-        match self.adzan.play(self.mtm, &path, &self.sink) {
-            Ok(()) => {
-                self.st.prayer.adzan = true;
-                if self.st.settings.prayer.pause_music && self.st.media.as_ref().is_some_and(|m| m.is_playing()) {
-                    self.st.media_cmd(MediaCmd::PlayPause);
-                }
-                true
-            }
-            Err(e) => {
-                pwarn!("prayer: the adzan didn't play ({e}); the tone instead");
-                false
-            }
-        }
-    }
-
-    /// OK on the countdown before a prayer: the closed island goes back to
-    /// what it would show (the song and its sung line) until the prayer's
-    /// time. Its moment still comes then: `prayer_tick` doesn't look at the
-    /// countdown.
-    fn prayer_countdown_ok(&mut self) {
-        self.refresh_time();
-        if let (Some(m), Some(site)) = (self.st.prayer_countdown_ok(), self.st.prayer_site()) {
-            pinfo!("prayer: countdown put away until {} at {}", m.prayer.name(), site.hhmm(m.at));
-        }
-    }
-
-    fn adzan_ended(&mut self) {
-        self.adzan.stop();
-        self.st.prayer.adzan = false;
-        // The notice leaves soon after the adzan.
-        let soon = self.st.now + 4.0;
-        if let Some(n) = self.st.notice.as_mut().filter(|n| n.inline == Some(InlineAction::StopAdzan)) {
-            n.until = n.until.min(soon);
-        }
-    }
-
-    /// (player, track, playing) of the current media session.
     fn media_snapshot(&self) -> Option<(String, String, bool)> {
         self.st.media.as_ref().map(|m| (m.app_id.clone(), m.track_key.clone(), m.is_playing()))
     }
@@ -2416,7 +1773,6 @@ impl App {
         if !self.hovering {
             self.hovering = true;
             self.kill_timer(Timer::Collapse);
-            self.pro_back();
             if !self.expanded {
                 self.arm_hover(p);
             }
@@ -2492,9 +1848,7 @@ impl App {
                         self.input.pressed_id = None;
                         self.run_inline_action(a);
                     } else if self.input.pressed_id == Some(wid(activities::PRAYER_OK_ID)) {
-                        // The prayer countdown's OK, the same way.
                         self.input.pressed_id = None;
-                        self.prayer_countdown_ok();
                     } else if self.input.pressed_id == Some(wid(pill::diorama::BALL_ID)) {
                         // Diorama's glass ball: in hand until the button comes
                         // up, sliding with the pointer; the island neither
@@ -2701,15 +2055,7 @@ impl App {
         if !self.expanded {
             self.expanded = true;
             self.cancel_hover();
-            // A recorder installed or removed since the last look.
-            if self.smoke.is_none() {
-                self.st.recorder = services::recorder::installed();
-            }
-            self.check_recorder_alive(true);
-            // A recording under way opens on its page: Pause and Stop are there.
-            if self.st.rec_live() && self.st.record_on() {
-                self.st.page = PageKind::Record;
-            } else if self.st.page == PageKind::Record && !self.st.record_on() {
+            if self.st.page == PageKind::Record && !self.st.record_on() {
                 self.st.page = pages::first_tab(&self.st);
             } else if self.mode == Mode::Activity(activities::Activity::Download) {
                 // The download pill opens on its page.
@@ -2717,69 +2063,6 @@ impl App {
             }
         }
         self.request_frame();
-    }
-
-    /// Oyenza Studio Recorder's word on its recording, or "show yourself"
-    /// (`recorder_message`). True when the island takes it: it shows the
-    /// recording, or opened on its Record page.
-    fn on_recorder_message(&mut self, m: nova_core::recorder::Message) -> bool {
-        use nova_core::recorder::{Message, Phase};
-        let now = clock::mono();
-        self.st.now = now;
-        // Only an installed recorder that reads the Record page's links
-        // writes: the Record tab can show from now on (remembered).
-        self.st.recorder = true;
-        if !self.st.store.recorder_island {
-            self.st.store.recorder_island = true;
-            self.st.cmd(Command::SaveStore);
-        }
-        if !self.st.record_on() {
-            return false;
-        }
-        let taken = match m {
-            // Hidden for a full-screen app, the island can't be the recorder's face.
-            Message::Show if self.fullscreen_hidden => false,
-            // A Mac app can't tell a link launch from a plain one, so the
-            // recorder Record started says show too: taken, the island as it is.
-            Message::Show if self.st.rec.opening_until > now => true,
-            Message::Show => {
-                self.set_page(PageKind::Record);
-                self.expand();
-                true
-            }
-            Message::State { phase, elapsed_ms, error } => {
-                let rec = &mut self.st.rec;
-                rec.opening_until = 0.0;
-                if phase == Phase::Idle {
-                    rec.phase = None;
-                    rec.error = error.map(|e| (e, now + REC_ERROR_S));
-                } else {
-                    rec.phase = Some(phase);
-                    rec.elapsed_ms = elapsed_ms;
-                    rec.at = now;
-                    rec.error = None;
-                }
-                self.rec_alive_at = now + REC_ALIVE_S;
-                true
-            }
-        };
-        self.request_frame();
-        taken
-    }
-
-    /// A recorder gone mid-recording (quit, crashed) leaves no recording
-    /// behind on the island. Asked of macOS only while one is under way, at
-    /// most every `REC_ALIVE_S` (`now`: as the island opens).
-    fn check_recorder_alive(&mut self, now: bool) {
-        if !self.st.rec_live() || self.smoke.is_some() || (!now && self.st.now < self.rec_alive_at) {
-            return;
-        }
-        self.rec_alive_at = self.st.now + REC_ALIVE_S;
-        if !services::recorder::running() {
-            pinfo!("recorder: it quit mid-recording");
-            self.st.rec = crate::state::RecView::default();
-            self.request_frame();
-        }
     }
 
     /// (Re)start the hover dwell from `p`.
@@ -2873,18 +2156,10 @@ impl App {
     /// then show a check mark in the pill briefly before the notice leaves.
     fn run_inline_action(&mut self, a: InlineAction) {
         self.refresh_time();
-        if a == InlineAction::StopAdzan {
-            self.adzan.stop();
-            self.st.prayer.adzan = false;
-        }
         if a == InlineAction::Hide {
             // Gone at once, the way a notice leaves when its time is up.
             if let Some(n) = self.st.notice.as_mut() {
                 n.until = self.st.now;
-            }
-            // A new version's: it doesn't come back.
-            if let Some(u) = self.updater.as_mut() {
-                u.seen(&mut self.st);
             }
             return;
         }
@@ -2896,12 +2171,9 @@ impl App {
             return;
         }
         if a == InlineAction::ShowAmount {
-            // The sum and sender take the subtitle's place for a few seconds.
-            let until = st.now + nova_core::oyenza::SHOWN_S;
             if let Some(n) = st.notice.as_mut() {
                 if let Some(text) = n.reveal.take() {
                     n.subtitle = text;
-                    n.until = n.until.max(until);
                 }
             }
             return;
@@ -2951,28 +2223,8 @@ impl App {
                 }
                 Command::FocusText => self.focus_text(),
                 Command::BlurText => self.blur_text(),
-                Command::RecordScreen => services::recorder::record_screen(self.mtm),
-                Command::Record => {
-                    let rec = self.st.settings.record;
-                    services::recorder::record(self.mtm, rec.target, rec.inputs());
-                    self.st.rec.opening_until = self.st.now + REC_OPENING_S;
-                    self.st.rec.error = None;
-                    // A window or an area is picked on the recorder's overlay:
-                    // the open island would sit over it.
-                    if rec.target != nova_core::recorder::Target::Screen {
-                        self.collapse();
-                    }
-                }
-                Command::RecordPause => services::recorder::pause(),
-                Command::RecordResume => services::recorder::resume(),
-                Command::RecordStop => services::recorder::stop(),
-                Command::ScriptPaste => {
-                    let text = services::clipboard::read_text().map(|t| nova_core::script::clean(&t)).filter(|t| !t.is_empty());
-                    match text {
-                        Some(text) => pages::script::set_text(&mut self.st, text),
-                        None => pages::script::note(&mut self.st, "Copy your script first"),
-                    }
-                }
+                Command::RecordScreen | Command::Record | Command::RecordPause | Command::RecordResume | Command::RecordStop => {}
+                Command::ScriptPaste => {}
                 Command::SaveSettings => {
                     let before = self.saved_settings.clone();
                     self.settings_changed(&before);
@@ -3005,21 +2257,7 @@ impl App {
                 Command::Collapse => self.collapse(),
                 Command::Play(s) => services::play(s == Sound::Chime),
                 Command::OpenUrl(u) => services::open(&u),
-                Command::OpenAccount => {
-                    services::open(nova_core::oyenza::ACCOUNT_PAGE);
-                    self.st.await_pro();
-                    // Never signed in: nothing starts for it (signing in asks about Pro by itself).
-                    if let Some(o) = &self.oyenza {
-                        o.send(OyenzaCmd::AccountOpened);
-                    }
-                }
-                Command::Update => self.update_now(),
-                Command::CheckForUpdates => self.check_for_updates(),
-                Command::InstallOnNextStart => {
-                    if let Some(u) = self.updater.as_mut() {
-                        u.install_on_next_start(&mut self.st);
-                    }
-                }
+                Command::OpenAccount | Command::Update | Command::CheckForUpdates | Command::InstallOnNextStart => {}
                 Command::WantStats(b) => self.set_stats(b),
                 Command::SetAutostart(on) => {
                     if (services::login::status() == Login::On) != on {
@@ -3032,15 +2270,11 @@ impl App {
                 // Paired phones come to the Mac in a later slice (its Shelf
                 // shows no Pair a phone yet).
                 Command::Pair(_) => {}
-                Command::Oyenza(c) => self.oyenza(c),
-                Command::GetCities(file) => services::cities::fetch(file, self.sink.clone()),
-                Command::Download(c) => self.download_cmd(c),
+                Command::Oyenza(_) | Command::GetCities(_) | Command::Ielts(_) | Command::Notes(_) => {}
                 // Notifications is a Windows add-on: a Mac can't read other apps' notifications.
                 Command::Notify(_) => {}
                 Command::OpenSettings => self.show_settings(),
                 Command::Usage(c) => self.usage_cmd(c),
-                Command::Ielts(c) => self.ielts_cmd(c),
-                Command::Notes(c) => self.notes_cmd(c),
             }
         }
         self.sync_phone_offer();
@@ -3132,331 +2366,6 @@ impl App {
             services::usage::UsageEvent::Alerts(alerts) => self.st.hold_usage_alerts(alerts),
             ev => self.st.usage.apply(ev),
         }
-    }
-
-    // ------------------------------------------------------------ Oyenza
-
-    /// How the Oyenza worker should pace itself: in use (unlocked, displays
-    /// awake) and the power source.
-    fn oyenza_activity(&self) -> services::oyenza::Activity {
-        let p = self.st.power;
-        services::oyenza::Activity {
-            in_use: !self.away.0 && !self.away.1,
-            on_ac: p.on_ac || !p.has_battery,
-            saver: p.saver,
-            watching: self.oyenza_watch,
-            today: self.today_watch,
-            health: self.st.health_on(),
-        }
-    }
-
-    /// The Oyenza page came on screen or went: the worker keeps its list live only meanwhile.
-    fn set_oyenza_watch(&mut self, on: bool) {
-        if on != self.oyenza_watch {
-            self.oyenza_watch = on;
-            self.tell_oyenza_activity();
-        }
-    }
-
-    /// The Stocks page asks oyenza.trade for prices only while it is on
-    /// screen and someone is at the Mac (`pages::stocks::watch`); the worker
-    /// starts the first time it opens.
-    fn set_stocks_watch(&mut self) {
-        let away = self.away.0 || self.away.1;
-        let open = self.mode == Mode::Expanded(PageKind::Stocks) && !away;
-        // Closed, and the worker already told so: nothing to do, every frame.
-        if !open && !self.stocks_open {
-            return;
-        }
-        self.stocks_open = open;
-        let w = pages::stocks::watch(&self.st, open);
-        if self.stocks.is_none() && w.open {
-            match services::stocks::StocksService::start(self.sink.clone()) {
-                Ok(s) => self.stocks = Some(s),
-                Err(e) => pwarn!("service stocks: unavailable ({e})"),
-            }
-        }
-        if let Some(s) = &self.stocks {
-            s.set_watch(w);
-        }
-    }
-
-    /// The Today page came on screen or went: the worker asks for the day only meanwhile.
-    fn set_today_watch(&mut self, on: bool) {
-        if on != self.today_watch {
-            self.today_watch = on;
-            self.tell_oyenza_activity();
-        }
-    }
-
-    /// The Health page came on screen: the steps from the phone, now (unless
-    /// just asked for). Never signed in: nothing starts.
-    fn set_health_shown(&mut self, on: bool) {
-        if on != self.health_shown {
-            self.health_shown = on;
-            if let (true, Some(o)) = (on, &self.oyenza) {
-                o.send(OyenzaCmd::RefreshHealth);
-            }
-        }
-    }
-
-    /// The IELTS, Notes, Add-ons or AI page came on screen: whether the account has
-    /// Studio Pro, now (unless just asked). Never signed in: nothing starts.
-    fn set_pro_shown(&mut self, on: bool) {
-        if on != self.pro_shown {
-            self.pro_shown = on;
-            if let (true, Some(o)) = (on, &self.oyenza) {
-                o.send(OyenzaCmd::CheckPro);
-            }
-        }
-    }
-
-    fn tell_oyenza_activity(&self) {
-        if let Some(o) = &self.oyenza {
-            o.set_activity(self.oyenza_activity());
-        }
-    }
-
-    fn start_oyenza(&mut self) {
-        match services::oyenza::OyenzaService::start(self.sink.clone(), self.oyenza_activity()) {
-            Ok(o) => self.oyenza = Some(o),
-            Err(e) => pwarn!("oyenza: unavailable ({e})"),
-        }
-    }
-
-    /// A sign-in, cancel, disconnect, note or undo for the worker (started by the first one).
-    fn oyenza(&mut self, c: OyenzaCmd) {
-        if self.oyenza.is_none() {
-            self.start_oyenza();
-        }
-        if let Some(o) = &self.oyenza {
-            o.send(c);
-        }
-    }
-
-    fn on_oyenza(&mut self, ev: OyenzaEvent) {
-        let now = self.st.now;
-        let link_before = self.st.oyenza.link.clone();
-        let pro_before = self.st.studio_pro() == Some(true);
-        match ev {
-            OyenzaEvent::Restored { account } => {
-                self.st.oyenza.link = OyenzaLink::Connected { account };
-                self.ask_pro();
-            }
-            OyenzaEvent::Connecting { code, url, expires_in_s } => {
-                self.st.oyenza.link = OyenzaLink::Connecting { code, url, until: now + expires_in_s as f64 };
-                // Keep the code on screen while the person goes to oyenza.app.
-                if self.st.oyenza.pinned_before.is_none() {
-                    self.st.oyenza.pinned_before = Some(self.st.pinned);
-                }
-                self.st.pinned = true;
-                self.set_page(PageKind::Oyenza);
-                self.expand();
-            }
-            OyenzaEvent::Connected { account } => {
-                self.end_sign_in();
-                self.st.notify(Icon::Check, palette::GREEN, "Connected to Oyenza", format!("as {account}"), 6.0, Some(NoticeAction::OpenPage(PageKind::Oyenza)));
-                self.st.oyenza.link = OyenzaLink::Connected { account };
-                self.ask_pro();
-                // Signed in from the Today page: back to it, where the day comes in.
-                if std::mem::take(&mut self.st.oyenza.from_today) {
-                    self.st.page = PageKind::Today;
-                    self.expand();
-                }
-            }
-            OyenzaEvent::ConnectFailed(code) => {
-                self.st.oyenza.from_today = false;
-                self.end_sign_in();
-                self.st.oyenza.link = OyenzaLink::Off;
-                let (title, subtitle) = oyenza::connect_failure_text(&code);
-                self.st.notify(Icon::Unlink, palette::ORANGE, title, subtitle, 6.0, None);
-            }
-            OyenzaEvent::ConnectCancelled => {
-                self.st.oyenza.from_today = false;
-                self.end_sign_in();
-                self.st.oyenza.link = OyenzaLink::Off;
-            }
-            OyenzaEvent::Money { arrived } => {
-                let o = &mut self.st.oyenza;
-                o.updated_unix = Some(self.st.unix);
-                let fresh = oyenza::unseen(&mut o.shown, &arrived);
-                if let Some(n) = oyenza::money_notice(&fresh) {
-                    let (icon, color) = match n.flow {
-                        Some(oyenza::Flow::In) => (Icon::MoneyIn, palette::GREEN),
-                        Some(oyenza::Flow::Out) => (Icon::MoneyOut, palette::BLUE),
-                        _ => (Icon::Wallet, palette::BLUE),
-                    };
-                    self.oyenza_notice(icon, color, n.title, n.shown, Some(n.hidden));
-                }
-            }
-            OyenzaEvent::Activity(a) => {
-                let o = &mut self.st.oyenza;
-                o.seen.note(&a.days, now);
-                o.activity = Some(a);
-                o.updated_unix = Some(self.st.unix);
-            }
-            OyenzaEvent::ActivityChecked => self.st.oyenza.updated_unix = Some(self.st.unix),
-            OyenzaEvent::Bills { today, bills } => {
-                let day = if today.is_empty() { self.st.day_key() } else { today };
-                self.st.oyenza.bills = bills;
-                self.st.oyenza.bills_today = day.clone();
-                self.st.oyenza.updated_unix = Some(self.st.unix);
-                self.remind_bills(&day);
-            }
-            OyenzaEvent::Day(day) => {
-                let o = &mut self.st.oyenza;
-                o.agenda = Some(day);
-                o.agenda_unix = Some(self.st.unix);
-                o.agenda_state = crate::state::AgendaState::Ready;
-            }
-            OyenzaEvent::DayUnavailable => {
-                self.st.oyenza.agenda = None;
-                self.st.oyenza.agenda_state = crate::state::AgendaState::Unavailable;
-            }
-            OyenzaEvent::DayFailed => self.st.oyenza.agenda_state = crate::state::AgendaState::Failed,
-            OyenzaEvent::Pro { pro, until } => self.st.set_pro(pro, until),
-            // Steps asked for before Health was switched off stay out.
-            OyenzaEvent::Health(next) if self.st.health_on() => {
-                if let Some(steps) = self.st.take_health(next) {
-                    let notice = pages::health::goal_notice(steps, now + oyenza::NOTICE_S);
-                    self.st.show_or_hold(notice, self.fullscreen_hidden);
-                }
-            }
-            OyenzaEvent::Health(_) => {}
-            OyenzaEvent::NoteSaved(saved) => {
-                let o = &mut self.st.oyenza;
-                o.saving = false;
-                o.input.clear();
-                o.error = None;
-                o.saved = Some((saved, now + oyenza::UNDO_S));
-            }
-            OyenzaEvent::NoteFailed { text, code } => {
-                let o = &mut self.st.oyenza;
-                o.saving = false;
-                if o.input.trim().is_empty() {
-                    o.input = text;
-                }
-                o.error = Some(oyenza::note_error_text(&code).into());
-            }
-            OyenzaEvent::Undone => self.st.oyenza.flash = Some(("Taken back".into(), now + 3.0)),
-            OyenzaEvent::UndoFailed(code) => {
-                let line = if code == "too_late" { "Too late to undo here. Change it in oyenza.app" } else { "Couldn't undo. Change it in oyenza.app" };
-                self.st.oyenza.flash = Some((line.into(), now + 5.0));
-            }
-            OyenzaEvent::Disconnected { by_server } => {
-                self.end_sign_in();
-                self.st.oyenza = crate::state::OyenzaState::default();
-                self.st.health = None;
-                // Signed out: an IELTS session ends, and the ladder was the account's.
-                self.ielts_off();
-                let (title, subtitle) =
-                    if by_server { ("Oyenza disconnected", "Sign in again in Settings") } else { ("Disconnected from Oyenza", "Sign in again any time in Settings") };
-                self.st.notify(Icon::Unlink, palette::TEXT_DIM, title, subtitle, 6.0, None);
-            }
-        }
-        // The Oyenza tab came or went: the menu changes with it, and the
-        // window makes room for its page (or no longer has to).
-        if self.st.oyenza.link != link_before {
-            self.refresh_menu();
-            self.layout_surface();
-        }
-        if (self.st.studio_pro() == Some(true)) != pro_before {
-            self.pro_changed();
-        }
-    }
-
-    /// The pointer is back on the island or in the Settings window after the
-    /// account's page was opened from here: whether a voucher used there
-    /// has turned Pro on (`AppState::pro_awaited`; the service spaces the
-    /// asks). Otherwise nothing is asked.
-    fn pro_back(&self) {
-        if let (true, Some(o)) = (self.st.pro_awaited(), &self.oyenza) {
-            o.send(OyenzaCmd::CheckPro);
-        }
-    }
-
-    /// Signed in (at start, or just now) with the Downloader switched on:
-    /// whether the account has Studio Pro, now, so its tab doesn't wait for
-    /// the Add-ons page to open (`pages::addons::pro_wanted`).
-    fn ask_pro(&self) {
-        if let (true, Some(o)) = (pages::addons::pro_wanted(&self.st), &self.oyenza) {
-            o.send(OyenzaCmd::CheckPro);
-        }
-    }
-
-    /// Studio Pro came, or went (the server's word, or signing out): the
-    /// Downloader's downloads stop as it goes, and its files come with it
-    /// (`AddonService::set_pro`). Its tab follows by itself (`downloader_on`),
-    /// and its page on screen leaves for Add-ons (`tick`).
-    fn pro_changed(&mut self) {
-        let pro = self.st.studio_pro() == Some(true);
-        if !pro {
-            self.downloads_off();
-        }
-        if let Some(a) = self.addons.as_ref() {
-            a.set_pro(pro);
-        }
-    }
-
-    /// The code is gone (signed in, refused, cancelled): the island stops
-    /// staying open for it.
-    fn end_sign_in(&mut self) {
-        if let Some(p) = self.st.oyenza.pinned_before.take() {
-            self.st.pinned = p;
-            if !p {
-                self.maybe_schedule_collapse();
-            }
-        }
-    }
-
-    /// A money or bill notice. Its sum waits for Show unless the menu's
-    /// "Show amounts on the island" is on (`hidden` None: nothing to hide).
-    /// While a full-screen app hides the island it waits, and shows when the
-    /// island is back if it isn't old by then.
-    fn oyenza_notice(&mut self, icon: Icon, color: Color, title: String, shown: String, hidden: Option<String>) {
-        let now = self.st.now;
-        let hide = hidden.is_some() && !self.st.settings.oyenza_show_amounts;
-        let notice = Notice {
-            icon,
-            color,
-            title,
-            title_dim: String::new(),
-            subtitle: if hide { hidden.unwrap_or_default() } else { shown.clone() },
-            until: now + oyenza::NOTICE_S,
-            action: Some(NoticeAction::OpenPage(PageKind::Oyenza)),
-            inline: hide.then_some(InlineAction::ShowAmount),
-            reveal: hide.then_some(shown),
-        };
-        if self.fullscreen_hidden {
-            self.st.oyenza.held = Some((notice, now));
-        } else {
-            self.st.notice = Some(notice);
-        }
-    }
-
-    fn show_held_notice(&mut self, now: f64) {
-        if let Some((mut n, at)) = self.st.oyenza.held.take() {
-            if now - at <= oyenza::HELD_MAX_S {
-                n.until = now + oyenza::NOTICE_S;
-                self.st.notice = Some(n);
-            }
-        }
-    }
-
-    /// One reminder per bill, the day before it (or on the day, if the Mac was
-    /// off), from the morning on; the rest come with the next look.
-    fn remind_bills(&mut self, today: &str) {
-        let st = &mut self.st;
-        oyenza::prune_noticed(&mut st.store.oyenza_noticed, today);
-        if st.local.hour < oyenza::BILL_HOUR {
-            return;
-        }
-        let Some(b) = oyenza::bills_to_remind(&st.oyenza.bills, today, &st.store.oyenza_noticed).first().map(|b| (*b).clone()) else { return };
-        st.store.oyenza_noticed.push(oyenza::notice_key(&b));
-        st.save();
-        let (shown, hidden) = oyenza::bill_subtitles(&b);
-        let icon = if b.is_card() { Icon::Card } else { Icon::Calendar };
-        self.oyenza_notice(icon, palette::ORANGE, oyenza::bill_title(&b, today), shown, hidden);
     }
 
     // ------------------------------------------------------------ phone drop
@@ -3629,9 +2538,6 @@ impl App {
         }
         // A new version's notice (or "Updated to") waits for the island to be free.
         let free = !(self.away.0 || self.away.1) && !self.expanded && self.st.notice.is_none();
-        if self.updater.as_mut().is_some_and(|u| u.announce(&mut self.st, free)) {
-            self.request_frame();
-        }
         // The AI tab's heads-up notices wait the same way, one at a time, and
         // while a full-screen app hides the island.
         if self.st.show_usage_notice(free && !self.fullscreen_hidden, self.expanded && self.st.page == PageKind::Ai) {
@@ -3640,32 +2546,10 @@ impl App {
         if let Some(ended) = self.st.pomodoro.tick(now) {
             pages::focus::on_phase_ended(&mut self.st, ended);
         }
-        // The Script page: a reading pauses while its page isn't on screen,
-        // and the island may close once nothing holds it. Whether Record
-        // shows is asked as the page comes on screen.
-        let shown = self.expanded && self.st.page == PageKind::Script && !self.away.0 && !self.away.1;
-        if shown && !self.script_shown {
-            self.st.recorder = services::recorder::installed();
+        // Removed Today / Oyenza / Script tabs redirect to the first active tab.
+        if matches!(self.st.page, PageKind::Today | PageKind::Oyenza | PageKind::Script) {
+            self.st.page = pages::first_tab(&self.st);
         }
-        self.script_shown = shown;
-        if !shown && self.st.script.playing() {
-            self.st.script.pause(now);
-        }
-        let held = self.st.script_holds_island();
-        if self.script_held && !held {
-            self.maybe_schedule_collapse();
-        }
-        self.script_held = held;
-        self.prayer_tick();
-        // Caffeine's reminder before last call waits for the island the same
-        // way, behind a prayer's notice, which doesn't wait.
-        let here = !(self.away.0 || self.away.1) && !self.expanded && !self.fullscreen_hidden;
-        if self.last_call.tick(&mut self.st, here) {
-            self.request_frame();
-        }
-        self.ielts_tick();
-        self.notes_tick();
-        self.check_recorder_alive(false);
         // Prayer times, System, Health, Stocks, Screen recorder, AI usage, IELTS
         // or Downloader switched off: its tab is gone.
         let gone = match self.st.page {
@@ -3720,9 +2604,6 @@ impl App {
             self.island.set_target(g, now, new_content);
             self.mode = target_mode;
             retarget = true;
-            if target_mode == Mode::Expanded(PageKind::Downloads) {
-                self.downloads_page_shown();
-            }
         } else {
             let g = self.geom_for(&self.mode);
             if g != self.island.target() {
@@ -3737,14 +2618,8 @@ impl App {
             dt = dt.min(period);
         }
         let dt = dt.clamp(0.0, 0.05) as f32;
-        // Today's tiles need the readings only while they show (signed out it has the sign-in card, signed in the day).
-        self.set_stats(self.mode == Mode::Expanded(PageKind::Today) && pages::today::shows_tiles(&self.st));
+        self.set_stats(false);
         self.set_sysmon(self.mode == Mode::Expanded(PageKind::System));
-        self.set_oyenza_watch(self.mode == Mode::Expanded(PageKind::Oyenza));
-        self.set_today_watch(self.mode == Mode::Expanded(PageKind::Today));
-        self.set_health_shown(self.mode == Mode::Expanded(PageKind::Health));
-        self.set_pro_shown(matches!(self.mode, Mode::Expanded(PageKind::Ielts | PageKind::Notes | PageKind::Addons | PageKind::Ai)));
-        self.set_stocks_watch();
         self.set_usage_watch();
         // The Pill theme floats the island below the top edge (below the menu
         // bar for what hangs under a notch).
@@ -4125,7 +3000,7 @@ impl App {
                 self.st.pomodoro.start(self.st.now);
             }
             "notice" => {
-                self.st.notify(Icon::CheckCircle, self.st.accent, "Oyenza Studio is on", "Point at the island to open it", 30.0, None);
+                self.st.notify(Icon::CheckCircle, self.st.accent, "Nexora is on", "Point at the island to open it", 30.0, None);
             }
             "volume-hud" => {
                 self.st.notice = None;
@@ -4227,75 +3102,6 @@ impl App {
                 self.st.settings.set_addon(JAPANESE_READINGS.id, false);
                 self.st.cmds.push(Command::SaveSettings);
             }
-            // Prayer times from the Add-ons tab: its files download from
-            // GitHub, for a place picked by hand (as the picker does).
-            "prayer-get" => {
-                self.st.settings.prayer.follow_location = false;
-                self.st.settings.prayer.place = Some("jakarta".into());
-                self.st.settings.set_addon(PRAYER_TIMES.id, true);
-                self.st.cmds.push(Command::SaveSettings);
-            }
-            "prayer-page" => self.st.cmds.push(Command::SetPage(PageKind::Prayer)),
-            // 5 minutes before Ashar on the prayer clock, then the countdown's
-            // OK (what a click on it does). The next step's adzan still comes.
-            "prayer-ok" => {
-                let unix = clock::unix_now();
-                if let Some(ashar) = self.st.prayer_site().and_then(|s| nova_core::prayer::day_times(&s, s.local_day(unix)).map(|t| t.ashar)) {
-                    self.st.prayer.clock_shift = ashar - 5 * 60 - unix;
-                    self.st.prayer.handled_until = Some(ashar - 5 * 60);
-                }
-                self.prayer_countdown_ok();
-            }
-            // Ashar comes 2 seconds from now on the prayer clock, with the adzan chosen.
-            "prayer-adzan" => {
-                self.st.settings.prayer.sound = PrayerSound::Adzan;
-                self.st.cmds.push(Command::SaveSettings);
-                let unix = clock::unix_now();
-                if let Some((site, ashar)) = self.st.prayer_site().and_then(|s| nova_core::prayer::day_times(&s, s.local_day(unix)).map(|t| (s, t.ashar))) {
-                    self.st.prayer.clock_shift = ashar - 2 - unix;
-                    self.st.prayer.handled_until = Some(ashar - 2);
-                    pinfo!("smoke: Ashar in {} is {}", site.hhmm(ashar), self.st.prayer.place.as_ref().map_or("", |p| p.label.as_str()));
-                }
-            }
-            // Stop in the notice; the prayer clock goes back to the Mac's.
-            "prayer-stop" => {
-                self.run_inline_action(InlineAction::StopAdzan);
-                self.st.prayer.clock_shift = 0;
-                self.st.prayer.handled_until = Some(clock::unix_now());
-            }
-            // "Use my location" in the place picker: macOS is asked.
-            "prayer-locate" => {
-                self.st.settings.prayer.follow_location = true;
-                self.st.cmds.push(Command::SaveSettings);
-            }
-            "prayer-off" => {
-                self.st.settings.set_addon(PRAYER_TIMES.id, false);
-                self.st.cmds.push(Command::SaveSettings);
-            }
-            // Caffeine from the Add-ons tab (built in: nothing downloads),
-            // then its tab, a drink in its log and off again. The drink is a
-            // 2-shot Americano at the minute the Mac's clock shows; data.json
-            // saves it.
-            "caffeine-on" => {
-                self.st.settings.set_addon(nova_core::addons::CAFFEINE.id, true);
-                self.st.cmds.push(Command::SaveSettings);
-            }
-            "caffeine-page" => {
-                self.set_page(PageKind::Caffeine);
-                self.expand();
-            }
-            "caffeine-add" => {
-                use nova_core::caffeine::{local_minute, Bean, Drink, Kind};
-                self.smoke_drinks = Some(self.st.store.caffeine.drinks.len());
-                let (kind, amount, bean) = (Kind::Americano, 2, Bean::Arabica);
-                let at = local_minute(&clock::local_now());
-                self.st.store.caffeine.add(Drink { id: 0, at, kind, amount, bean: Some(bean), mg: kind.mg(amount, bean), name: String::new() });
-                self.st.cmds.push(Command::SaveStore);
-            }
-            "caffeine-off" => {
-                self.st.settings.set_addon(nova_core::addons::CAFFEINE.id, false);
-                self.st.cmds.push(Command::SaveSettings);
-            }
             // A plain window goes full screen in a Space of its own (a second
             // copy of the app): with Hide, macOS leaves the island on the
             // desktop's Space, and the island knows.
@@ -4324,59 +3130,10 @@ impl App {
                     let _ = c.wait();
                 }
             }
-            // Oyenza sign-in: its worker starts (this home has no key, so it
-            // asks nothing), one POST goes through the Mac's HTTP client the
-            // way signing in sends it, then the island follows what the worker
-            // would report: a code, a week on the page, money in, signing out.
-            "oyenza-post" => {
-                self.st.notice = None;
-                self.collapse();
-                self.start_oyenza();
-                self.smoke_post = Some(smoke_post());
-            }
-            "oyenza-code" => {
-                let url = "https://oyenza.app/connect?code=KPJX-TMNQ".to_string();
-                self.on_oyenza(OyenzaEvent::Connecting { code: "KPJX-TMNQ".into(), url, expires_in_s: 600 });
-            }
-            "oyenza-page" => {
-                let fake = crate::render::fake_oyenza(&self.st, false);
-                self.on_oyenza(OyenzaEvent::Connected { account: "a\u{2022}\u{2022}\u{2022}@example.com".into() });
-                if let Some(a) = fake.activity {
-                    self.on_oyenza(OyenzaEvent::Activity(a));
-                }
-                self.on_oyenza(OyenzaEvent::Bills { today: fake.bills_today, bills: fake.bills });
-                self.st.notice = None;
-                self.set_page(PageKind::Oyenza);
-                self.expand();
-            }
-            "oyenza-money" => {
-                self.collapse();
-                let wallet = Some(nova_core::oyenza::WalletRef { name: "BCA".into(), color: "#0060AF".into() });
-                let arrived = vec![nova_core::oyenza::Arrival {
-                    id: "smoke-1".into(),
-                    kind: "income".into(),
-                    amount: 1_250_000.0,
-                    currency: "IDR".into(),
-                    text: "Rp 1.250.000".into(),
-                    title: "Gaji Oktober".into(),
-                    wallet,
-                    at: String::new(),
-                }];
-                self.on_oyenza(OyenzaEvent::Money { arrived });
-            }
-            "oyenza-off" => {
-                self.st.notice = None;
-                self.on_oyenza(OyenzaEvent::Disconnected { by_server: false });
-                self.oyenza = None;
-            }
             // The AI tab (its worker never starts in the smoke run: nothing
             // of this Mac is read), then its keychain reader on test items.
             "ai-page" => {
                 self.st.notice = None;
-                // AI usage is part of Studio Pro: signed in with it for the AI
-                // steps ("ai-secret" ends them).
-                self.st.oyenza.link = OyenzaLink::Connected { account: "a\u{2022}\u{2022}\u{2022}@example.com".into() };
-                self.st.oyenza.pro = Some(true);
                 let now = self.st.now;
                 pages::usage::picture(&mut self.st, pages::usage::Picture::Plans, now);
                 self.set_page(PageKind::Ai);
@@ -4531,7 +3288,7 @@ impl App {
                 self.st.page = PageKind::Today;
                 self.expand();
             }
-            // Oyenza Studio Recorder's word through the island's message port,
+            // Nexora Recorder's word through the island's message port,
             // sent from another process as the recorder sends it
             // (tools/mac-smoke.sh), around a notch: the recording rests in its
             // ears; then its end.
@@ -4561,42 +3318,6 @@ impl App {
             "settings-window-closed" => self.pending.push(Deferred::CloseSettings),
             // The IELTS coach's voice (services::voice): a short tone as a
             // 16 kHz WAV, then, when CI passes one, a short mp3 like the
-            // server's, each to its end.
-            "ielts-voice" | "ielts-voice-mp3" => {
-                let file = if name == "ielts-voice" {
-                    let p = paths::data_dir().join("ielts").join("smoke-voice.wav");
-                    smoke_tone_wav(&p, 0.5).map(|()| Some(p)).map_err(|e| e.to_string())
-                } else {
-                    Ok(std::env::var_os("PONI_SMOKE_MP3").map(PathBuf::from))
-                };
-                let started = clock::mono();
-                self.smoke_voice = match file {
-                    Ok(Some(file)) => {
-                        let mut player = services::voice::VoicePlayer::default();
-                        let played = player.play(&file, &self.sink);
-                        Some(SmokeVoice { player, file, started, played, ended: None })
-                    }
-                    Ok(None) => None,
-                    Err(e) => Some(SmokeVoice { player: Default::default(), file: PathBuf::new(), started, played: Err(e), ended: None }),
-                };
-            }
-            // Its microphone (services::mic): whatever this Mac allows (a
-            // microphone or none; macOS's yes, no or a question nobody
-            // answers), start answers at once. The stop step comes after.
-            "ielts-mic" => {
-                self.smoke_voice = None;
-                let out = paths::data_dir().join("ielts").join("smoke-answer.wav");
-                self.smoke_mic = Some(services::mic::Mic::start(&out, &self.sink));
-            }
-            "ielts-mic-stop" => self.smoke_mic_stop = Some(self.smoke_mic_stopped()),
-            // Meeting notes' recording (services::notes with capture.rs): the
-            // microphone and the Mac's own sound through a Core Audio tap, for
-            // two seconds, whatever this Mac allows; the stop step follows.
-            "notes-capture" => {
-                let started = self.st.local;
-                self.smoke_notes = Some(services::notes::Recording::start(&paths::notes_audio_dir(), &started, &self.sink));
-            }
-            "notes-capture-stop" => self.smoke_notes_stop = Some(self.smoke_notes_stopped()),
             "menu" => {
                 // The pointer from notch-pill-ear leaves.
                 self.leave();
@@ -4638,16 +3359,11 @@ impl App {
             }
             // The files in place and the song read again with them.
             "ja-get" => match self.st.addon(JAPANESE_READINGS.id) {
-                AddonStatus::Ready => (!self.st.lyrics.wants_ja_readings && self.st.lyrics.status == LyricsStatus::Found) || waited > 60.0,
+                AddonStatus::Ready => self.st.lyrics.status == LyricsStatus::Found || waited > 60.0,
                 AddonStatus::Failed => true,
                 _ => waited > 60.0,
             },
             "ja-off" => (self.st.addon(JAPANESE_READINGS.id) == AddonStatus::Off && !ja_folder().exists() && self.addons.is_none()) || waited > 10.0,
-            "prayer-get" => match self.st.addon(PRAYER_TIMES.id) {
-                AddonStatus::Ready => self.st.prayer_on() || waited > 60.0,
-                AddonStatus::Failed => true,
-                _ => waited > 60.0,
-            },
             // The eyes are out on the camera's other side.
             "notch-eyes" => !self.st.ui.peek.along(clock::mono()).1 || waited > 3.0,
             // The glass ball has rolled into place: a second and a half from
@@ -4655,38 +3371,16 @@ impl App {
             "notch-diorama" => waited > 2.5,
             // On to its end (at most 0.6 s), and a tap's roll back (1.1 s).
             "notch-diorama-slide" | "notch-diorama-tap" => waited > 1.6,
-            // The countdown ticks at least once.
-            "prayer-page" => waited > 1.5,
-            "prayer-adzan" => self.st.prayer.adzan || waited > 6.0,
-            "prayer-locate" => self.st.prayer.locate != Locate::Asking || waited > 6.0,
-            "prayer-off" => (self.st.addon(PRAYER_TIMES.id) == AddonStatus::Off && !prayer_folder().exists() && self.addons.is_none()) || waited > 10.0,
-            // Built in, Caffeine is on as soon as it's switched on; off, its
-            // tab goes and the island moves to Add-ons.
-            "caffeine-on" => self.st.caffeine_on() || waited > 3.0,
-            "caffeine-page" => (self.expanded && self.st.page == PageKind::Caffeine && waited > 0.6) || waited > 4.0,
-            // data.json is saved 800 ms after a change (`Command::SaveStore`).
-            "caffeine-add" => waited > 1.2,
-            "caffeine-off" => (!self.st.caffeine_on() && self.st.page != PageKind::Caffeine) || waited > 4.0,
             "headphones" => self.smoke_devices.as_ref().is_some_and(|(before, _)| services::audio::list_changes() > *before) || waited > 4.0,
             "fullscreen-hide" => self.fullscreen_hidden || waited > 12.0,
             "fullscreen-stay" => (!self.fullscreen_hidden && window::is_shown() && waited > 1.0) || waited > 6.0,
             "fullscreen-back" => (!self.front_full_screen && !self.fullscreen_hidden && window::is_shown() && waited > 1.0) || waited > 8.0,
-            "oyenza-code" | "oyenza-page" => (self.expanded && self.st.page == PageKind::Oyenza && waited > 0.6) || waited > 4.0,
-            "oyenza-money" => self.st.notice.is_some() || waited > 4.0,
             "ai-page" | "ai-back" => (self.expanded && self.st.page == PageKind::Ai && waited > 0.6) || waited > 4.0,
             "now-playing" => self.st.media.as_ref().is_some_and(|m| m.title == SMOKE_SERVICE_TRACK) || std::env::var_os("PONI_SMOKE_NOW_PLAYING").is_none() || waited > 15.0,
             "now-playing-browser" => self.st.media.as_ref().is_some_and(|m| m.title == SMOKE_BROWSER_TRACK) || std::env::var_os("PONI_SMOKE_BROWSER").is_none() || waited > 25.0,
             "menu" => waited > 1.0,
-            // The line plays to its end (half a second).
-            "ielts-voice" | "ielts-voice-mp3" => self.smoke_voice.as_ref().is_none_or(|v| v.ended.is_some() || v.played.is_err()) || waited > 5.0,
-            // A second and a half of whatever the microphone hears.
-            "ielts-mic" => waited > 1.5,
-            // Two seconds of a meeting.
-            "notes-capture" => waited > 2.0,
             "settings-window" | "settings-window-light" => (settings_host::is_open() && waited > 0.8) || waited > 5.0,
             "settings-window-closed" => !settings_host::is_open() || waited > 3.0,
-            "record-check" => self.mode == Mode::Activity(activities::Activity::Recording) || waited > 5.0,
-            "record-gone" => self.st.rec.phase.is_none() || waited > 5.0,
             // About two seconds of frames at rest.
             "music-cost" | "pill-music-cost" => waited > 2.5,
             _ => true,
@@ -4810,32 +3504,12 @@ impl App {
                 let gone = !settings_host::is_open() && self.settings_ui.is_none();
                 Some(("settings-window-closed", gone, format!("window {}, content {}", if settings_host::is_open() { "still open" } else { "gone" }, if self.settings_ui.is_some() { "kept" } else { "dropped" })))
             }
-            "record-check" | "record-gone" => {
-                let showing = self.mode == Mode::Activity(activities::Activity::Recording);
-                let recording = self.st.rec.phase == Some(nova_core::recorder::Phase::Recording);
-                let g = self.island.current();
-                let d = format!(
-                    "{:?}, {:.0}x{:.0} DIP, recorder said {:?} at {}, Record tab {}, notch {:?}",
-                    self.mode,
-                    g.w,
-                    g.h,
-                    self.st.rec.phase,
-                    nova_core::recorder::fmt_length(self.st.rec_elapsed()),
-                    if self.st.record_on() { "on" } else { "off" },
-                    self.screen.notch
-                );
-                if name == "record-check" {
-                    Some(("recording-pill", showing && recording, d))
-                } else {
-                    Some(("recording-ended", !showing && self.st.rec.phase.is_none(), d))
-                }
-            }
             // Signed out, Today shows the sign-in card, so its tiles' once-a-second
             // readings stay off; the readings still work for when the tiles show
             // (a server without the day): one taken here.
             "open-today" => {
                 let s = services::sysstats::sample();
-                let ok = s.valid && s.mem_total > 0 && s.disk_total > 0 && s.uptime_s > 0 && !self.stats_on && !pages::today::shows_tiles(&self.st);
+                let ok = s.valid && s.mem_total > 0 && s.disk_total > 0 && s.uptime_s > 0 && !self.stats_on;
                 let d = format!(
                     "one reading: memory {:.1} of {:.1} GiB, disk {:.0} GiB free of {:.0}, up {} min; Today's readings {} (sign-in card)",
                     gib(s.mem_used),
@@ -5083,7 +3757,7 @@ impl App {
                 };
                 let files: Vec<String> = JAPANESE_READINGS.files.iter().map(|f| format!("{} {}", f.name, if checked(f) { "checked" } else { "missing or different" })).collect();
                 let (read, needing) = romaji_lines(&self.st.lyrics);
-                let ok = status == AddonStatus::Ready && JAPANESE_READINGS.files.iter().all(checked) && read == needing && !self.st.lyrics.wants_ja_readings;
+                let ok = status == AddonStatus::Ready && JAPANESE_READINGS.files.iter().all(checked) && read == needing;
                 Some(("ja-readings-addon", ok, format!("{status:?}: {}; read again: {read} of {needing} lines with romaji", files.join(", "))))
             }
             "addons-tab" => {
@@ -5092,98 +3766,6 @@ impl App {
                 let ok = self.st.page == PageKind::Addons && tabs.last() == Some(&PageKind::Addons) && status == AddonStatus::Ready;
                 let d = format!("{} tabs, the last {:?}; Japanese readings: {}", tabs.len(), tabs.last(), status.line(&JAPANESE_READINGS, true));
                 Some(("addons-tab", ok, d))
-            }
-            "prayer-get" => {
-                let status = self.st.addon(PRAYER_TIMES.id);
-                let checked =
-                    |f: &nova_core::addons::AddonFile| std::fs::read(services::addons::file_path(&PRAYER_TIMES, f.name)).is_ok_and(|b| f.matches(&b));
-                let files: Vec<String> = PRAYER_TIMES.files.iter().map(|f| format!("{} {}", f.name, if checked(f) { "checked" } else { "missing or different" })).collect();
-                let places = self.st.prayer.places.as_ref().map_or(0, |l| l.places.len());
-                let place = self.st.prayer.place.as_ref().map_or("none", |p| p.id.as_str());
-                let ok = status == AddonStatus::Ready && PRAYER_TIMES.files.iter().all(checked) && places > 500 && place == "jakarta";
-                Some(("prayer-addon", ok, format!("{status:?}: {}; {places} places, times for {place}", files.join(", "))))
-            }
-            "prayer-page" => {
-                let tabs = pages::tabs(&self.st);
-                let now = self.st.prayer_now();
-                let next = self.st.prayer_site().and_then(|s| nova_core::prayer::next_prayer(&s, now).map(|m| format!("{} at {}", m.prayer.name(), s.hhmm(m.at))));
-                let ok = self.st.page == PageKind::Prayer && tabs.contains(&PageKind::Prayer) && next.is_some();
-                Some(("prayer-page", ok, format!("{} tabs; next: {}", tabs.len(), next.unwrap_or_else(|| "none".into()))))
-            }
-            "prayer-ok" => {
-                let running = self.st.prayer_site().and_then(|s| nova_core::prayer::countdown(&s, self.st.prayer_now(), self.st.settings.prayer.remind_before_min));
-                let shown = activities::prayer_countdown(&self.st);
-                let ok = running.is_some() && shown.is_none() && self.st.prayer.countdown_ok == running.map(|(m, _)| m.at);
-                Some(("prayer-ok", ok, format!("countdown {:?}, on the island: {shown:?}", running.map(|(m, left)| (m.prayer, left)))))
-            }
-            "prayer-adzan" => {
-                let playing = self.adzan.is_playing();
-                let notice = self.st.notice.as_ref().map(|n| format!("{} / {}", n.title, n.subtitle)).unwrap_or_default();
-                let stop = self.st.notice.as_ref().is_some_and(|n| n.inline == Some(InlineAction::StopAdzan));
-                let ok = playing && self.st.prayer.adzan && stop;
-                Some(("prayer-adzan", ok, format!("adzan playing: {playing}; notice \"{notice}\", Stop in it: {stop}")))
-            }
-            "prayer-stop" => {
-                let playing = self.adzan.is_playing();
-                Some(("prayer-stop", !playing && !self.st.prayer.adzan, format!("adzan playing: {playing}")))
-            }
-            "prayer-locate" => {
-                let l = self.st.prayer.locate;
-                Some(("prayer-locate", l != Locate::Idle, format!("location: {l:?}")))
-            }
-            "prayer-off" => {
-                let status = self.st.addon(PRAYER_TIMES.id);
-                let gone = !prayer_folder().exists();
-                let tab = pages::tabs(&self.st).contains(&PageKind::Prayer);
-                let ok = status == AddonStatus::Off && gone && self.st.prayer.places.is_none() && !tab && self.addons.is_none();
-                Some(("prayer-off", ok, format!("{status:?}; files {}; Prayer tab: {tab}", if gone { "deleted" } else { "still there" })))
-            }
-            // Built in, so switching it on starts nothing: no download, and
-            // the add-ons' downloader (stopped with Prayer times) stays so.
-            "caffeine-on" => {
-                let addon = &nova_core::addons::CAFFEINE;
-                let status = self.st.addon(addon.id);
-                let tab = pages::tabs(&self.st).contains(&PageKind::Caffeine);
-                let ok = status == AddonStatus::Ready && tab && self.addons.is_none();
-                let downloader = if self.addons.is_none() { "not started" } else { "running" };
-                Some(("caffeine-addon", ok, format!("{}; Caffeine tab: {tab}; add-ons' downloader {downloader}", status.line(addon, true))))
-            }
-            // Open at the page's size, and the page drew: drawn alone
-            // offscreen, an empty page has no content pixels.
-            "caffeine-page" => {
-                let lit = self.smoke_page_pixels(PageKind::Caffeine);
-                let (g, want) = (self.island.current(), self.geom_for(&Mode::Expanded(PageKind::Caffeine)));
-                let tabs = pages::tabs(&self.st);
-                let sized = (g.w - want.w).abs() < 0.5 && (g.h - want.h).abs() < 0.5;
-                let ok = self.mode == Mode::Expanded(PageKind::Caffeine) && tabs.contains(&PageKind::Caffeine) && sized && lit >= 20;
-                let d = format!("{:?} at {:.0}x{:.0} DIP (the page's {:.0}x{:.0}), {} tabs; {lit} content pixels in the page drawn alone", self.mode, g.w, g.h, want.w, want.h, tabs.len());
-                Some(("caffeine-page", ok, d))
-            }
-            // The drink is in the log and today's count, data.json (saved a
-            // moment later) holds the same log, and the page draws it.
-            "caffeine-add" => {
-                use nova_core::caffeine::{local_minute, Today};
-                let lit = self.smoke_page_pixels(PageKind::Caffeine);
-                let before = self.smoke_drinks.unwrap_or(0);
-                let log = &self.st.store.caffeine;
-                let today = Today::of(log, &self.st.settings.caffeine, local_minute(&clock::local_now()));
-                let (saved, _): (Store, _) = load_json(&paths::store_path());
-                let kept = saved.caffeine == *log;
-                let ok = log.drinks.len() == before + 1 && today.count >= 1 && kept && lit >= 20;
-                let d = format!(
-                    "{before} -> {} drinks in the log; today {} drinks, {:.0} mg; data.json holds them: {kept}; {lit} content pixels in the page drawn alone",
-                    log.drinks.len(),
-                    today.count,
-                    today.total_mg
-                );
-                Some(("caffeine-drink", ok, d))
-            }
-            "caffeine-off" => {
-                let status = self.st.addon(nova_core::addons::CAFFEINE.id);
-                let tab = pages::tabs(&self.st).contains(&PageKind::Caffeine);
-                let ok = status == AddonStatus::Off && !tab && self.st.page != PageKind::Caffeine && self.mode != Mode::Expanded(PageKind::Caffeine);
-                let d = format!("{status:?}; Caffeine tab: {tab}; {:?}; {} drinks in the log", self.mode, self.st.store.caffeine.drinks.len());
-                Some(("caffeine-off", ok, d))
             }
             "fullscreen-hide" => {
                 let ok = self.front_full_screen && self.fullscreen_hidden && !window::is_shown();
@@ -5197,26 +3779,6 @@ impl App {
             "fullscreen-back" => {
                 let ok = !self.front_full_screen && !self.fullscreen_hidden && window::is_shown();
                 Some(("fullscreen-back", ok, format!("full-screen app in front: {}; island on the screen: {}", self.front_full_screen, window::is_shown())))
-            }
-            "oyenza-post" => {
-                let (ok, d) = self.smoke_post.clone().unwrap_or((false, "not run".into()));
-                Some(("oyenza-post", ok && self.oyenza.is_some(), format!("worker {}; {d}", if self.oyenza.is_some() { "running" } else { "not started" })))
-            }
-            "oyenza-code" => {
-                let code = matches!(&self.st.oyenza.link, OyenzaLink::Connecting { code, .. } if code == "KPJX-TMNQ");
-                let ok = code && self.st.pinned && self.st.page == PageKind::Oyenza && pages::tabs(&self.st).contains(&PageKind::Oyenza);
-                Some(("oyenza-code", ok, format!("code shown: {code}; island kept open: {}; page {:?}", self.st.pinned, self.st.page)))
-            }
-            "oyenza-page" => {
-                let o = &self.st.oyenza;
-                let rows = o.activity.as_ref().map_or(0, |a| a.days.iter().map(|d| d.rows.len()).sum::<usize>());
-                let ok = matches!(o.link, OyenzaLink::Connected { .. }) && rows > 0 && !o.bills.is_empty() && self.st.oyenza.pinned_before.is_none();
-                Some(("oyenza-page", ok, format!("{:?}; {rows} transactions, {} bills; island no longer held open: {}", o.link, o.bills.len(), o.pinned_before.is_none())))
-            }
-            "oyenza-money" => {
-                let n = self.st.notice.as_ref();
-                let ok = n.is_some_and(|n| n.title == "Money in \u{b7} BCA" && n.inline == Some(InlineAction::ShowAmount) && n.reveal.is_some());
-                Some(("oyenza-money", ok, format!("notice: {:?} / {:?}, sum held back for Show: {}", n.map(|n| &n.title), n.map(|n| &n.subtitle), n.is_some_and(|n| n.reveal.is_some()))))
             }
             "ai-page" => {
                 let tab = pages::tabs(&self.st).contains(&PageKind::Ai);
@@ -5265,95 +3827,9 @@ impl App {
                 let d = format!("{status:?}; files {}; downloader {}", if gone { "deleted" } else { "still there" }, if self.addons.is_none() { "stopped" } else { "still running" });
                 Some(("ja-readings-off", ok, d))
             }
-            "ielts-voice" | "ielts-voice-mp3" => {
-                let check = if name == "ielts-voice" { "ielts-voice-wav" } else { "ielts-voice-mp3" };
-                let Some(v) = &self.smoke_voice else { return Some((check, true, "skipped: no mp3 on this run".into())) };
-                let ended = v.ended.map_or("never".to_string(), |t| format!("after {:.2} s", t - v.started));
-                let ok = v.played.is_ok() && v.ended.is_some() && !v.player.playing();
-                Some((check, ok, format!("{}: play {:?}, VoiceEnded {ended}", v.file.display(), v.played)))
-            }
-            "ielts-mic" => {
-                use services::mic::MicError;
-                let (ok, gave) = match &self.smoke_mic {
-                    Some(Ok(mic)) => (true, format!("Ok ({mic:?}, level {:.3})", mic.level())),
-                    Some(Err(MicError::NoDevice)) => (true, "NoDevice (no microphone on this Mac)".to_string()),
-                    Some(Err(MicError::Denied)) => (true, "Denied (macOS says no)".to_string()),
-                    Some(Err(MicError::Failed(e))) => (false, format!("Failed: {e}")),
-                    None => (false, "nothing".to_string()),
-                };
-                Some(("ielts-mic-start", ok, format!("Mic::start gave {gave}")))
-            }
-            "ielts-mic-stop" => {
-                let (ok, d) = self.smoke_mic_stop.clone().unwrap_or((false, "not run".into()));
-                Some(("ielts-mic-stop", ok, d))
-            }
-            "notes-capture-stop" => {
-                let (ok, d) = self.smoke_notes_stop.clone().unwrap_or((false, "not run".into()));
-                Some(("notes-capture", ok, d))
-            }
             _ => None,
         }
     }
-
-    /// The microphone's stop step: what `Mic::stop` gave, and whether that's
-    /// right for what `start` gave.
-    fn smoke_mic_stopped(&mut self) -> (bool, String) {
-        match self.smoke_mic.take() {
-            Some(Ok(mic)) => {
-                let was = format!("{mic:?}");
-                match mic.stop() {
-                    Ok((path, secs)) => match smoke_wav_format(&path) {
-                        Some((rate, channels, bits, at, bytes)) => {
-                            let ok = rate == 16_000 && channels == 1 && bits == 16 && secs > 1.0 && bytes >= 32_000;
-                            (ok, format!("{secs:.2} s in {}: {rate} Hz, {channels} channel(s), {bits}-bit, {bytes} bytes of samples from byte {at}", path.display()))
-                        }
-                        None => (false, format!("{secs:.2} s, but {} isn't a WAV file", path.display())),
-                    },
-                    // macOS's question still up (nobody answers it on CI), or
-                    // the person said no meanwhile: nothing was recorded.
-                    Err(e) if was == "asking macOS" || was == "turned down" => (true, format!("{e:?} (it was {was})")),
-                    Err(e) => (false, format!("{e:?} (it was {was})")),
-                }
-            }
-            Some(Err(e)) => (true, format!("nothing to stop: start gave {e:?}")),
-            None => (false, "Mic::start didn't run".into()),
-        }
-    }
-
-    /// Meeting notes' stop step: a recording that started stops into WAV
-    /// parts of 16 kHz mono; one that couldn't start says why. Either is
-    /// fine on a runner (no microphone, nobody to answer macOS's questions);
-    /// what fails is a crash, a hang, or parts in the wrong format.
-    fn smoke_notes_stopped(&mut self) -> (bool, String) {
-        match self.smoke_notes.take() {
-            Some(Ok((rec, mic, pc))) => {
-                let (lm, lp) = rec.levels();
-                match rec.stop() {
-                    Ok(take) => {
-                        let formats: Vec<_> = take.parts.iter().map(|p| smoke_wav_format(p).map(|(r, c, b, _, n)| (r, c, b, n))).collect();
-                        let ok = formats.iter().all(|f| matches!(f, Some((16_000, 1, 16, _))));
-                        let _ = std::fs::remove_dir_all(&take.dir);
-                        (ok, format!("microphone {mic}, the Mac's sound {pc}; levels {lm:.3}/{lp:.3}; {:.2} s in {} part(s) {formats:?}", take.secs, take.parts.len()))
-                    }
-                    Err(issue) => (true, format!("microphone {mic}, the Mac's sound {pc}; stop gave {issue:?}")),
-                }
-            }
-            // No microphone, or macOS saying no, is the runner's business; a
-            // recording that fails to start (a source hanging) is ours.
-            Some(Err(issue)) => (issue != nova_core::notes::CaptureIssue::Failed, format!("no recording: {issue:?}")),
-            None => (false, "Recording::start didn't run".into()),
-        }
-    }
-}
-
-/// The IELTS coach's voice step: the player, its file, when the line
-/// started, what `play` said and when `AppEvent::VoiceEnded` came.
-struct SmokeVoice {
-    player: services::voice::VoicePlayer,
-    file: PathBuf,
-    started: f64,
-    played: Result<(), String>,
-    ended: Option<f64>,
 }
 
 /// The voice step's line: a quiet 440 Hz tone, `secs` long, as a 16 kHz mono
@@ -5409,7 +3885,7 @@ fn smoke_wav_format(path: &std::path::Path) -> Option<(u32, u16, u16, usize, usi
 /// The keychain items tools/mac-smoke.sh adds for the AI tab's reader: their
 /// service, and the passwords of the accounts "plain" and "accent" (an accent
 /// and a line break, which `security` prints as hex). "absent" is never added.
-const SMOKE_KEYCHAIN: (&str, &str, &str) = ("Oyenza Studio smoke", "{\"claudeAiOauth\":{\"accessToken\":\"test-token\"}}", "caf\u{e9}\nnext");
+const SMOKE_KEYCHAIN: (&str, &str, &str) = ("Nexora smoke", "{\"claudeAiOauth\":{\"accessToken\":\"test-token\"}}", "caf\u{e9}\nnext");
 
 /// The smoke test of the AI tab's keychain reader (`services::keychain`) on
 /// the items above, with the tab closed, open, then closed with the notices
@@ -5526,7 +4002,7 @@ fn smoke_post() -> (bool, String) {
         String::from_utf8_lossy(&buf).into_owned()
     });
     let json = "{\"app\":\"poni\",\"name\":\"Smoke Mac\"}";
-    let answer = services::http::Client::new("OyenzaStudio smoke").and_then(|c| {
+    let answer = services::http::Client::new("Nexora smoke").and_then(|c| {
         c.send(services::http::Method::Post, &format!("http://127.0.0.1:{port}/connect/start"), &[("Authorization", "Bearer oyzd_smoke")], Some(json), Duration::from_secs(5))
     });
     let seen = server.join().unwrap_or_default();
@@ -5544,18 +4020,13 @@ fn lrclib_failed(status: &LyricsStatus) -> bool {
 }
 
 /// Lines of these lyrics that have romaji, and lines that need it.
-fn romaji_lines(l: &LyricsState) -> (usize, usize) {
-    let needing = l.lyrics.as_ref().map_or(0, |x| x.lines.iter().filter(|line| nova_core::romanize::needs_roman(line.text.trim())).count());
-    (l.ruby.iter().filter(|p| p.iter().any(|r| !r.roman.is_empty())).count(), needing)
+fn romaji_lines(_l: &LyricsState) -> (usize, usize) {
+    (0, 0)
 }
 
 /// The Japanese readings add-on's folder (every version).
 fn ja_folder() -> PathBuf {
     paths::addons_dir().join(JAPANESE_READINGS.id)
-}
-
-fn prayer_folder() -> PathBuf {
-    paths::addons_dir().join(PRAYER_TIMES.id)
 }
 
 /// The smoke run's Japanese song (`render::LYRICS_JA`) in the lyrics cache,

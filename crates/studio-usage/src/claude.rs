@@ -10,7 +10,7 @@
 //!   never refresh it: once it expires, Claude Code renews it when it next runs.
 //! - Online: `GET api.anthropic.com/api/oauth/usage` with the token and the
 //!   beta flag the endpoint asks for. CodexBar sends a `claude-cli/<version>`
-//!   User-Agent there; we ask as Oyenza Studio.
+//!   User-Agent there; we ask as Nexora.
 //! - The account, masked, comes from Claude Code's settings (`~/.claude.json`,
 //!   `oauthAccount.emailAddress`), which also tell "signed out" from "not on
 //!   this computer".
@@ -649,7 +649,7 @@ mod tests {
         let s = out.unwrap();
         assert_eq!((s.provider, s.source, s.as_of), (ProviderId::Claude, Source::Online, NOW));
         assert_eq!(s.plan.as_deref(), Some("Max 5x"));
-        assert_eq!(s.account.as_deref(), Some("aâ€¢â€¢â€¢@example.com"));
+        assert_eq!(s.account.as_deref(), Some("a•••@example.com"));
         // 2026-10-27 07:20 and 2026-10-30 09:00 UTC.
         let (five, week) = (Some(1_793_085_600), Some(1_793_350_800));
         let rows: Vec<_> = s.windows.iter().map(|w| (w.kind, w.label.as_str(), w.used, w.resets_at, w.length_s, w.count)).collect();
@@ -778,12 +778,12 @@ mod tests {
 
     #[test]
     fn the_account_is_masked_and_an_older_settings_file_wins() {
-        let plain = SETTINGS_JSON.replace("aâ€¢â€¢â€¢@example.com", "alex@example.com");
+        let plain = SETTINGS_JSON.replace("a•••@example.com", "alex@example.com");
         let who = |got: [Got; 3]| online(&got, reply(200, USAGE)).unwrap().account;
-        assert_eq!(who([file(CREDENTIALS_JSON), Got::Missing, file(&plain)]).as_deref(), Some("aâ€¢â€¢â€¢@example.com"));
+        assert_eq!(who([file(CREDENTIALS_JSON), Got::Missing, file(&plain)]).as_deref(), Some("a•••@example.com"));
         // Claude Code reads an older version's `.config.json` while it's there.
-        let old = SETTINGS_JSON.replace("aâ€¢â€¢â€¢@example.com", "old@example.com");
-        assert_eq!(who([file(CREDENTIALS_JSON), file(&old), file(&plain)]).as_deref(), Some("oâ€¢â€¢â€¢@example.com"));
+        let old = SETTINGS_JSON.replace("a•••@example.com", "old@example.com");
+        assert_eq!(who([file(CREDENTIALS_JSON), file(&old), file(&plain)]).as_deref(), Some("o•••@example.com"));
         // Settings without an account, or not JSON: no account, still a snapshot.
         assert_eq!(who([file(CREDENTIALS_JSON), Got::Missing, file("{}")]), None);
         assert_eq!(who([file(CREDENTIALS_JSON), Got::Missing, file("not json")]), None);

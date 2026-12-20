@@ -14,7 +14,7 @@
 //! One whose files this build can't get yet stays off and says so
 //! (`Status::Unpinned`).
 //! Both apps list every add-on ([`OFFERED`]) but Screen recorder, which shows
-//! once Oyenza Studio Recorder is installed, and one taken down for now
+//! once Nexora Recorder is installed, and one taken down for now
 //! (`addons::TAKEN_DOWN`: IELTS), which has no row ([`rows`]). From seven
 //! rows each is one line: the name, then the line after it.
 //!
@@ -67,9 +67,8 @@ pub const VOUCHER: &str = "Have a voucher?";
 /// Between the intro and the account's Pro beside it.
 const PRO_GAP: f32 = 16.0;
 
-/// The add-ons this app has, in the page's order: all of them, on Windows
-/// and on the Mac (whose Prayer times use macOS's location and sounds).
-pub const OFFERED: &[&Addon] = &addons::ALL;
+/// The add-ons this app offers, in the page's order (retained Phase 1 features only).
+pub const OFFERED: &[&Addon] = &[&addons::SYSTEM, &addons::AI_USAGE];
 /// The lines name the Mac ("on this Mac") and leave out Windows' reasons.
 const MAC: bool = cfg!(target_os = "macos");
 
@@ -154,7 +153,7 @@ fn icon(a: &Addon) -> Icon {
 /// What a Pro add-on does, on the page its row opens.
 fn about(a: &Addon) -> &'static str {
     match a.id {
-        "ai" => "Each AI service on this computer gets a card: your plan, each limit with when it resets, and what's left. Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot and more. Sign-ins stay here, and nothing about your usage goes to Oyenza.",
+        "ai" => "Each AI service on this computer gets a card: your plan, each limit with when it resets, and what's left. Codex, Claude Code, Gemini CLI, Antigravity, and GitHub Copilot. Sign-ins stay on this computer.",
         "notes" => "One click and Oyen listens to your call in Meet, Zoom, Teams or WhatsApp, with no bot joining, then writes up the summary, the decisions and who does what, with the whole transcript. The recording goes to Oyenza's server and is deleted once your notes are saved.",
         "ielts" => "Oyen asks IELTS Speaking questions out loud, listens to your answers and gives you a band. Your answers go to Oyenza's server to be scored and are deleted once that's done. IELTSÂ® is a trademark of the IELTS partners. Not official IELTS material, not endorsed by them.",
         "downloader" => "Paste a link, pick Video or Sound, and watch it come in to Downloads and the Shelf. Only what you have the right to keep.",
@@ -300,7 +299,7 @@ fn addon_row(ui: &mut Ui, st: &AppState, r: Rect, i: usize, a: &Addon, card: Opt
     let line_color = if status == Status::Failed { palette::ORANGE } else { palette::TEXT_DIM };
     // Screen recorder came on with the recorder, not by a click here: say so.
     let line = if a.id == addons::SCREEN_RECORDER.id && status == Status::Ready {
-        "On, since Oyenza Studio Recorder is installed".to_string()
+        "On, since Nexora Recorder is installed".to_string()
     } else {
         status.line(a, MAC)
     };
@@ -333,86 +332,11 @@ mod tests {
     use super::*;
     use nova_core::settings::Settings;
     use nova_core::store::Store;
-    use crate::state::OyenzaLink;
 
     #[test]
     fn every_row_offered_fits_the_page() {
-        let mut st = AppState::new(Settings::default(), Store::default());
-        let without = rows(&st).len();
-        // Oyenza Studio Recorder installed, and signed in with Pro where the
-        // Downloader is offered: the recorder and the Downloader join.
-        st.recorder = true;
-        st.store.recorder_island = true;
-        st.downloader_offered = true;
-        st.oyenza.link = OyenzaLink::Connected { account: "aâ€¢â€¢â€¢@example.com".into() };
-        st.oyenza.pro = Some(true);
-        assert_eq!(rows(&st).len(), without + 2);
+        let st = AppState::new(Settings::default(), Store::default());
+        assert_eq!(rows(&st).len(), 2);
         assert!(height(&st) <= MAX_H, "the window never grows for this page");
-        let h = row_h(rows(&st).len());
-        assert!(h < TWO_LINES, "that many rows are a line each");
-        assert!(BADGE_ONE_LINE.min(h - 2.0) + 2.0 <= h, "{h} DIPs: the badges keep apart");
-    }
-
-    #[test]
-    fn pro_add_ons_show_for_everyone_and_say_what_they_do_without_pro() {
-        use nova_core::addons::{AI_USAGE, DOWNLOADER, IELTS, MEETING_NOTES, STOCKS};
-        let connected = || OyenzaLink::Connected { account: "a\u{2022}\u{2022}\u{2022}@example.com".into() };
-        let listed = |st: &AppState, id: &str| rows(st).iter().any(|a| a.id == id);
-        let mut st = AppState::new(Settings::default(), Store::default());
-        st.downloader_offered = true;
-        // The Downloader switched on before, its tools in place.
-        st.settings.set_addon(DOWNLOADER.id, true);
-        st.addons.insert(DOWNLOADER.id, Status::Ready);
-        for (link, pro) in [(OyenzaLink::Off, None), (connected(), None), (connected(), Some(false))] {
-            st.oyenza.link = link;
-            st.oyenza.pro = pro;
-            for a in [&AI_USAGE, &MEETING_NOTES, &DOWNLOADER] {
-                assert!(listed(&st, a.id), "{} listed without Pro ({pro:?})", a.id);
-                assert_eq!(status(&st, a), Status::Off, "{} stays off", a.id);
-                assert!(locked(&st, a), "{}: its row opens what it does ({pro:?})", a.id);
-                assert_ne!(about(a), a.blurb, "{} says more than its row", a.id);
-            }
-            assert!(!st.ai_usage_on());
-            // IELTS is taken down for now: no row, signed in or not.
-            assert!(!listed(&st, IELTS.id), "IELTS has no row ({pro:?})");
-        }
-        // With Pro they switch: AI usage is on already, until switched off.
-        st.oyenza.link = connected();
-        st.oyenza.pro = Some(true);
-        assert_eq!(status(&st, &DOWNLOADER), Status::Ready);
-        assert_eq!(status(&st, &AI_USAGE), Status::Ready);
-        assert!(st.ai_usage_on() && !locked(&st, &AI_USAGE) && !locked(&st, &MEETING_NOTES));
-        assert!(!listed(&st, IELTS.id), "nor with Pro");
-        st.settings.set_addon(AI_USAGE.id, false);
-        assert_eq!(status(&st, &AI_USAGE), Status::Off);
-        assert!(!st.ai_usage_on() && !locked(&st, &AI_USAGE));
-        // One left on when Pro ended still switches off.
-        st.settings.set_addon(MEETING_NOTES.id, true);
-        st.addons.insert(MEETING_NOTES.id, Status::Ready);
-        st.oyenza.pro = Some(false);
-        assert!(!locked(&st, &MEETING_NOTES));
-        // Not where it isn't offered (the Store build), Pro or not.
-        st.downloader_offered = false;
-        assert!(!listed(&st, DOWNLOADER.id));
-        // A free add-on: listed and on without Pro.
-        st.oyenza = Default::default();
-        st.settings.set_addon(STOCKS.id, true);
-        st.addons.insert(STOCKS.id, Status::Ready);
-        assert_eq!(status(&st, &STOCKS), Status::Ready);
-        assert!(listed(&st, STOCKS.id) && !locked(&st, &STOCKS));
-    }
-
-    #[test]
-    fn the_island_asks_about_pro_at_sign_in_for_what_needs_it() {
-        use nova_core::addons::{AI_USAGE, DOWNLOADER};
-        let mut st = AppState::new(Settings::default(), Store::default());
-        assert!(pro_wanted(&st), "AI usage's tab waits on it");
-        st.settings.set_addon(AI_USAGE.id, false);
-        assert!(!pro_wanted(&st), "nothing to ask about at sign-in");
-        st.downloader_offered = true;
-        st.settings.set_addon(DOWNLOADER.id, true);
-        assert!(pro_wanted(&st));
-        st.downloader_offered = false;
-        assert!(!pro_wanted(&st), "not offered here");
     }
 }

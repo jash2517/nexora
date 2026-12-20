@@ -31,20 +31,16 @@ use crate::icons::Icon;
 use crate::island::{Island, SHOULDER};
 use crate::notch::{self, Notch};
 use crate::pages::{self, PageKind};
-use crate::services::romanize::{self, Pronounced};
 use crate::state::{
-    AppState, CityFile, Hud, HudKind, InlineAction, Locate, LyricsState, LyricsStatus, MediaSession, NoticeAction, OyenzaLink, OyenzaState, PowerState, SysStats, VolumeState,
+    AppState, Hud, HudKind, LyricsState, LyricsStatus, MediaSession, PowerState, SysStats, VolumeState,
 };
 use crate::ui::{Hit, Input};
-use nova_core::addons::{Status as AddonStatus, JAPANESE_READINGS, PRAYER_TIMES};
+use nova_core::addons::Status as AddonStatus;
 use nova_core::datetime::LocalDateTime;
 use nova_core::geom::{palette, Color, Point, Rect};
-use nova_core::health::{HealthDay, HealthSnapshot, HealthSource};
 use nova_core::lrc::parse_lrc;
-use nova_core::oyenza::{Activity, Bill, Day, Seen, Txn, WalletRef};
 use nova_core::pomodoro::{Phase, RunState};
 use nova_core::power::PowerReading;
-use nova_core::prayer::{PlaceList, Prayer, World};
 use nova_core::settings::{IdleStyle, Settings, Theme};
 use nova_core::store::Store;
 use nova_core::sysmon::{
@@ -158,16 +154,13 @@ enum Scene {
     /// days on clicked in the grid.
     TodayOff,
     TodayPicked,
-    /// The Stocks add-on on a made-up market (`pages::stocks::picture`):
-    /// the IHSG's day, Bank BCA's year, the search and edit mode.
-    Stocks(crate::pages::stocks::Picture),
     /// The Update sheet for a later version: while it downloads (or where
     /// this copy can't replace itself), with the DMG to download, and once
     /// its app is out of the DMG and checked, Install now and Install on
     /// next start.
     UpdateSheet,
     UpdateReady,
-    /// Oyenza Studio Recorder installed and heard from: the Record page's
+    /// Nexora Recorder installed and heard from: the Record page's
     /// choices, the page while it records (0:42), the closed island's
     /// recording (12:34; around a notch its dot and time sit in the ears),
     /// paused, and the Add-ons tab with Screen recorder's row.
@@ -337,14 +330,7 @@ const OYENZA_SCENES: [Scene; 4] = [Scene::Oyenza, Scene::OyenzaCode, Scene::Oyen
 const POWER_SCENES: [Scene; 1] = [Scene::System(Module::Power)];
 /// The Today page signed in, after Power.
 const TODAY_SCENES: [Scene; 5] = [Scene::TodayDay, Scene::TodayNoApps, Scene::TodayTiles, Scene::TodayOff, Scene::TodayPicked];
-/// The Stocks page, after Prayer times abroad.
-const STOCKS_SCENES: [Scene; 4] = [
-    Scene::Stocks(crate::pages::stocks::Picture::Day),
-    Scene::Stocks(crate::pages::stocks::Picture::Year),
-    Scene::Stocks(crate::pages::stocks::Picture::Search),
-    Scene::Stocks(crate::pages::stocks::Picture::Edit),
-];
-/// The Update sheet, after Stocks (so every other picture keeps its number).
+/// The Update sheet, after Today (so every other picture keeps its number).
 const UPDATE_SCENES: [Scene; 2] = [Scene::UpdateSheet, Scene::UpdateReady];
 /// The Record page and the recording on the closed island, every theme,
 /// after the Update sheet (so every other picture keeps its number).
@@ -388,7 +374,7 @@ const DIORAMA_SCENES: [Scene; 9] = [
 /// sheet, Record, the AI tab, IELTS, the Downloader, Meeting notes, Caffeine
 /// and Meeting notes' live words.
 fn later_scenes() -> impl Iterator<Item = Scene> {
-    let later = SETTINGS_SCENES.into_iter().chain(HEADPHONE_SCENES).chain(OYENZA_SCENES).chain(POWER_SCENES).chain(TODAY_SCENES).chain(PRAYER_WORLD_SCENES).chain(STOCKS_SCENES).chain(UPDATE_SCENES).chain(RECORD_SCENES).chain(ai_scenes()).chain(IELTS_SCENES).chain(DOWNLOAD_SCENES).chain(NOTES_SCENES).chain(CAFFEINE_SCENES).chain(NOTES_LIVE_SCENES);
+    let later = SETTINGS_SCENES.into_iter().chain(HEADPHONE_SCENES).chain(OYENZA_SCENES).chain(POWER_SCENES).chain(TODAY_SCENES).chain(PRAYER_WORLD_SCENES).chain(UPDATE_SCENES).chain(RECORD_SCENES).chain(ai_scenes()).chain(IELTS_SCENES).chain(DOWNLOAD_SCENES).chain(NOTES_SCENES).chain(CAFFEINE_SCENES).chain(NOTES_LIVE_SCENES);
     JA_SCENES.into_iter().chain(ADDON_SCENES).chain(PRAYER_SCENES).chain(later)
 }
 
@@ -436,8 +422,6 @@ impl Scene {
             Scene::TodayTiles => "page-today-tiles".into(),
             Scene::TodayOff => "page-today-off".into(),
             Scene::TodayPicked => "page-today-picked".into(),
-            Scene::Stocks(crate::pages::stocks::Picture::Day) => "page-stocks".into(),
-            Scene::Stocks(p) => format!("page-stocks-{}", format!("{p:?}").to_lowercase()),
             Scene::UpdateSheet => "page-update-sheet".into(),
             Scene::UpdateReady => "page-update-ready".into(),
             Scene::Record => "page-record".into(),
@@ -491,11 +475,10 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
     let _ = std::fs::remove_dir_all(&home);
     std::env::set_var("PONI_HOME", &home);
     let mut failed = 0;
-    let ja = read_japanese().map_err(|e| eprintln!("render: the Japanese song: {e}")).ok();
     let mut gfx = Gfx::new(SCALE);
     for (i, scene) in SCENES.into_iter().chain(SYSTEM_SCENES).enumerate() {
         let path = out.join(format!("{:02}-{}{suffix}.png", i + 1, scene.name()));
-        match render_scene(&mut gfx, scene, theme, notch, ja.as_ref(), None, &path) {
+        match render_scene(&mut gfx, scene, theme, notch, None, &path) {
             Ok(()) => println!("render: {}", path.display()),
             Err(e) => {
                 eprintln!("render: {}: {e}", path.display());
@@ -520,7 +503,7 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
                 continue;
             }
             let path = out.join(format!("{:02}-{}{suffix}.png", n + 1 + k, scene.name()));
-            match render_scene(&mut gfx, scene, theme, notch, ja.as_ref(), None, &path) {
+            match render_scene(&mut gfx, scene, theme, notch, None, &path) {
                 Ok(()) => println!("render: {}", path.display()),
                 Err(e) => {
                     eprintln!("render: {}: {e}", path.display());
@@ -534,7 +517,7 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
     let mut next = first;
     for (k, scene) in later_scenes().enumerate() {
         let path = out.join(format!("{:02}-{}{suffix}.png", first + k, scene.name()));
-        match render_scene(&mut gfx, scene, theme, notch, ja.as_ref(), None, &path) {
+        match render_scene(&mut gfx, scene, theme, notch, None, &path) {
             Ok(()) => println!("render: {}", path.display()),
             Err(e) => {
                 eprintln!("render: {}: {e}", path.display());
@@ -576,7 +559,7 @@ pub fn run(dir: &str, args: &[String]) -> i32 {
         for (k, (scene, at)) in DIORAMA_SCENES.into_iter().map(|s| (s, None)).chain(night).enumerate() {
             let when = if at.is_some() { "-night" } else { "" };
             let path = out.join(format!("{:02}-{}{when}{suffix}.png", next + 1 + k, scene.name()));
-            match render_scene(&mut gfx, scene, theme, notch, ja.as_ref(), at, &path) {
+            match render_scene(&mut gfx, scene, theme, notch, at, &path) {
                 Ok(()) => println!("render: {}", path.display()),
                 Err(e) => {
                     eprintln!("render: {}: {e}", path.display());
@@ -833,31 +816,6 @@ fn pointer_arrow(c: &mut crate::gfx::Canvas, tip: Point) {
     c.path(&segs, Some(Color::black(1.0)), None);
 }
 
-/// The Japanese song read the way the Mac reads it: without the Japanese
-/// readings add-on (kana lines only, and the offer), then with the repo's
-/// copy of its dictionary where the add-on keeps it (every line).
-fn read_japanese() -> Result<[Pronounced; 2], String> {
-    let lyrics = parse_lrc(LYRICS_JA);
-    let needing = lyrics.lines.iter().filter(|l| nova_core::romanize::needs_roman(l.text.trim())).count();
-    let read = |p: &Pronounced| p.ruby.iter().filter(|r| r.iter().any(|piece| !piece.roman.is_empty())).count();
-    let without = romanize::pronounce(&lyrics);
-    let file = &JAPANESE_READINGS.files[0];
-    let bytes = std::fs::read(JA_DICT).map_err(|e| format!("{JA_DICT}: {e} (render from the repo's root)"))?;
-    if !file.matches(&bytes) {
-        return Err(format!("{JA_DICT}: {} bytes, not the dictionary the add-on pins", bytes.len()));
-    }
-    let to = crate::services::addons::file_path(&JAPANESE_READINGS, file.name);
-    to.parent().map(std::fs::create_dir_all).transpose().and_then(|_| std::fs::write(&to, &bytes)).map_err(|e| format!("{}: {e}", to.display()))?;
-    let with = romanize::pronounce(&lyrics);
-    println!("render: Japanese song without the add-on: {} of {needing} lines with romaji, offer {}", read(&without), without.wants_ja_readings);
-    println!("render: Japanese song with the add-on: {} of {needing} lines with romaji, offer {}", read(&with), with.wants_ja_readings);
-    // Without it every kanji line is missing a reading, and the page offers it.
-    if !without.wants_ja_readings || read(&with) != needing || with.wants_ja_readings {
-        return Err("the Mac's readings aren't what the add-on should make them".into());
-    }
-    Ok([with, without])
-}
-
 /// Prayer times on, in Kota Jakarta (found by the location), its clock 8
 /// minutes before today's Ashar; `picking`: the place picker with "band"
 /// typed. Returns Jakarta's site and today's Ashar (UTC seconds).
@@ -899,16 +857,6 @@ fn seed(st: &mut AppState) {
     if let Some(id) = done {
         st.store.tasks.toggle(id, (unix - 1800).max(day_start + 60));
     }
-    let today = st.local;
-    let week = [5210u32, 9120, 7480, 3960, 10230, 6840, 8412];
-    let days = week
-        .iter()
-        .enumerate()
-        .map(|(i, &steps)| {
-            let last = i + 1 == week.len();
-            HealthDay { date: today.add_days(i as i64 + 1 - week.len() as i64).day_key(), steps, distance_m: last.then_some(6140), active_kcal: last.then_some(342) }
-        })
-        .collect();
     st.store.focus_sessions.insert(st.day_key(), 2);
 }
 
@@ -933,39 +881,9 @@ fn media(st: &mut AppState) {
     st.lyrics = LyricsState { track_key: MediaSession::make_track_key(TITLE, ARTIST, ALBUM), status: LyricsStatus::Found, lyrics: Some(parse_lrc(LYRICS_LRC)), source: "Sample".into() };
 }
 
-/// Music playing the Japanese song with its `readings`, the Japanese
-/// readings add-on at `status`. Each status is a song of its own (an album
-/// the page doesn't show): the page keeps a song's lyric scroll from one
-/// frame to the next, and these pictures follow each other.
-fn media_japanese(st: &mut AppState, readings: &Pronounced, status: AddonStatus) {
-    let status = ja_status(st, status);
-    media(st);
-    let key = match status {
-        AddonStatus::Ready => MediaSession::make_track_key(TITLE, ARTIST, ALBUM),
-        s => MediaSession::make_track_key(TITLE, ARTIST, &format!("{ALBUM} ({s:?})")),
-    };
-    if let Some(m) = st.media.as_mut() {
-        m.track_key = key.clone();
-    }
-    st.lyrics.track_key = key;
-    st.lyrics.lyrics = Some(parse_lrc(LYRICS_JA));
-}
-
-/// The Japanese readings add-on at `status` (a download's total filled in),
-/// switched on for every status but Off.
-fn ja_status(st: &mut AppState, status: AddonStatus) -> AddonStatus {
-    let status = match status {
-        AddonStatus::Downloading { done, .. } => AddonStatus::Downloading { done, total: JAPANESE_READINGS.size() },
-        s => s,
-    };
-    st.settings.set_addon(JAPANESE_READINGS.id, status.is_on());
-    st.addons.insert(JAPANESE_READINGS.id, status);
-    status
-}
-
 /// One picture of `scene`, on the clock's `at` (hour, minute) of its day
 /// instead of 09:41 where given.
-fn render_scene(gfx: &mut Gfx, scene: Scene, theme: Theme, notch: Option<Notch>, ja: Option<&[Pronounced; 2]>, at: Option<(u8, u8)>, path: &Path) -> Result<(), String> {
+fn render_scene(gfx: &mut Gfx, scene: Scene, theme: Theme, notch: Option<Notch>, at: Option<(u8, u8)>, path: &Path) -> Result<(), String> {
     // Diorama's glass ball rests where this picture's time has it, whatever
     // the picture before it showed.
     crate::pill::diorama::settle();
@@ -1088,6 +1006,7 @@ fn render_scene(gfx: &mut Gfx, scene: Scene, theme: Theme, notch: Option<Notch>,
             }
             Mode::Idle
         }
+        _ => Mode::Idle,
     };
 
     // The island at rest at its size for this state (as the app sizes it).
@@ -1423,7 +1342,6 @@ fn art_sample(u: f32, v: f32) -> [f32; 3] {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use nova_core::caffeine::{hhmm, local_minute, Today};
 
     #[test]
     fn every_picture_has_a_name_of_its_own() {
@@ -1434,28 +1352,5 @@ mod tests {
             let name = scene.name();
             assert!(names.insert(name.clone()), "two pictures named {name}");
         }
-        assert!(names.contains("page-caffeine") && names.contains("page-caffeine-empty"));
-    }
-
-    #[test]
-    fn the_caffeine_pictures_show_their_day_at_15_42() {
-        let mut st = base_state(Theme::Classic);
-        seed_caffeine(&mut st, true);
-        let now = local_minute(&st.local);
-        assert_eq!((st.local.day_key(), hhmm(now)), ("2026-10-24".to_string(), "15:42".to_string()));
-        assert!(pages::tabs(&st).contains(&PageKind::Caffeine));
-        let drinks: Vec<String> = st.store.caffeine.drinks.iter().map(|d| format!("{} {} ({}) {:.0} mg", hhmm(d.at), d.title(), d.detail(), d.mg)).collect();
-        assert_eq!(drinks, ["07:30 Kopi sachet (1 sachet) 40 mg", "10:15 Es kopi susu (2 shots \u{b7} Blend) 210 mg", "12:00 Americano (2 shots \u{b7} Arabica) 150 mg"]);
-        let today = Today::of(&st.store.caffeine, &st.settings.caffeine, now);
-        assert_eq!((today.count, today.total_mg, hhmm(today.bed)), (3, 400.0, "23:00".to_string()));
-        // Last call is worked out for the usual drink, the Americano, and is past.
-        assert_eq!(today.usual.phrase, "a 2-shot Americano");
-        assert!(today.last_call.is_some_and(|call| call > today.start && call < now), "{:?}", today.last_call.map(hhmm));
-        // The empty day: no drinks, the same clock, the tab still there.
-        let mut st = base_state(Theme::Classic);
-        seed_caffeine(&mut st, false);
-        assert!(st.store.caffeine.drinks.is_empty());
-        assert_eq!(hhmm(local_minute(&st.local)), "15:42");
-        assert!(pages::tabs(&st).contains(&PageKind::Caffeine));
     }
 }

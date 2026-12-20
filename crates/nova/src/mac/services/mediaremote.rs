@@ -1,4 +1,4 @@
-﻿//! The MediaRemote adapter (third_party/mediaremote-adapter, BSD-3): how the
+//! The MediaRemote adapter (third_party/mediaremote-adapter, BSD-3): how the
 //! Mac reads macOS's own now-playing service, which every player reports to
 //! (browsers too) and which since macOS 15.4 answers Apple's own programs
 //! only. `/usr/bin/perl` is one of those: it loads the adapter's framework
@@ -40,14 +40,24 @@ pub struct Adapter {
 }
 
 impl Adapter {
-    /// The adapter the app carries, copied where perl loads it from. `None`
-    /// in a build without it (`cargo run`), or when the copy failed.
+    /// The adapter the app carries, copied where perl loads it from. Checks
+    /// the `.app` bundle (`Contents/Frameworks`, `Contents/Resources`) first,
+    /// then the binary's own directory (`target/debug/Frameworks`,
+    /// `target/debug/Resources`) so dev builds work too. `None` when neither
+    /// carries it, or when the copy failed.
     pub fn find() -> Option<Adapter> {
         let exe = std::env::current_exe().ok()?;
-        let contents = exe.parent()?.parent()?;
-        let bundled = contents.join("Frameworks").join(format!("{NAME}.framework"));
-        let script = contents.join("Resources").join(SCRIPT);
-        if !bundled.join(NAME).is_file() || !script.is_file() || !Path::new(PERL).is_file() {
+        let exe_dir = exe.parent()?;
+        let contents = exe_dir.parent();
+        let candidates = [
+            contents.map(|c| (c.join("Frameworks").join(format!("{NAME}.framework")), c.join("Resources").join(SCRIPT))),
+            Some((exe_dir.join("Frameworks").join(format!("{NAME}.framework")), exe_dir.join("Resources").join(SCRIPT))),
+        ];
+        let (bundled, script) = candidates
+            .into_iter()
+            .flatten()
+            .find(|(fw, sc)| fw.join(NAME).is_file() && sc.is_file())?;
+        if !Path::new(PERL).is_file() {
             return None;
         }
         let dir = crate::paths::cache_dir().join("mediaremote");

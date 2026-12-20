@@ -1,4 +1,4 @@
-//! The Settings window's content: every setting Oyenza Studio has, in a
+//! The Settings window's content: every setting Nexora has, in a
 //! sidebar of sections (General, Appearance, Island, Music and lyrics,
 //! Pop-ups, Tabs, Add-ons, Focus, Prayer, Caffeine, AI, Oyenza, About), called
 //! Advanced settings. The last row of the island's Settings page (behind
@@ -187,7 +187,7 @@ impl Section {
             Section::Prayer => "Prayer times",
             Section::Caffeine => "Caffeine",
             Section::Ai => "AI usage",
-            Section::Oyenza => "Account",
+            Section::Oyenza => "Oyenza account",
             Section::About => "About",
         }
     }
@@ -252,8 +252,7 @@ impl Section {
     /// on, AI usage only with Studio Pro.
     pub fn shown(self, st: &AppState) -> bool {
         match self {
-            Section::Prayer => st.prayer_on(),
-            Section::Caffeine => st.caffeine_on(),
+            Section::Prayer | Section::Caffeine | Section::Oyenza => false,
             Section::Ai => st.ai_usage_on(),
             _ => true,
         }
@@ -379,7 +378,7 @@ const DISPLAYS: [(MonitorChoice, &str); 2] = [(MonitorChoice::Primary, "Main dis
 const FULLSCREEN: [(bool, &str); 2] = [(true, "Hide"), (false, "Stay on top")];
 const THEMES: [(Theme, &str, &str); 5] = [
     (Theme::Classic, "Classic", "A black island at the top edge"),
-    (Theme::Oyen, "Nova", "Nova orbits the island"),
+    (Theme::Oyen, "Nova Edition", "Nova orbits the island"),
     (Theme::Glass, "Glass", "Frosted glass over your screen"),
     (Theme::Pill, "Pill", "Floats just below the top edge"),
     (Theme::Diorama, "Diorama", "A little place that keeps your day"),
@@ -534,7 +533,7 @@ pub fn blocks(section: Section, st: &AppState) -> Vec<Block> {
                     item(Key::Tab(p), p.title(), sub, Ctl::Switch(Some(!st.tab_hidden(p))))
                 })
                 .collect();
-            vec![Block::Group(Some("When the island opens"), open), Block::Group(Some("Tabs in the island"), tabs), Block::Note("Oyenza and the add-ons' pages always have a tab.")]
+            vec![Block::Group(Some("When the island opens"), open), Block::Group(Some("Tabs in the island"), tabs), Block::Note("The add-ons' pages always have a tab.")]
         }
         Section::Addons => vec![Block::Addons],
         Section::Focus => {
@@ -1484,7 +1483,7 @@ fn fill_row(ui: &mut Ui, row: Rect, c: Color, (first, last): (bool, bool)) {
     ui.c.unclip();
 }
 
-/// The version card: Oyen's tile, "Oyenza Studio" and this version, and
+/// The version card: Oyen's tile, "Nexora" and this version, and
 /// Check now; with a later version out, what it brings and how to get it
 /// (the island's Update sheet does the same).
 fn draw_version(ui: &mut Ui, st: &mut AppState, r: Rect, view: Rect, sf: &Surfaces) {
@@ -1712,21 +1711,6 @@ mod tests {
     }
 
     #[test]
-    fn prayer_times_picks_kemenag_or_muhammadiyah() {
-        let mut st = state();
-        let row = |st: &AppState| blocks(Section::Prayer, st).into_iter().find_map(|b| match b {
-            Block::Group(_, items) => items.into_iter().find(|i| i.key == Key::PrayerCalendar),
-            _ => None,
-        });
-        assert_eq!(row(&st).map(|i| i.ctl), Some(Ctl::Choice(vec!["Kemenag", "Muhammadiyah (KHGT)"], Some(0))));
-        apply(&mut st, Key::PrayerCalendar, Act::Pick(1));
-        assert_eq!(st.settings.prayer.follow, PrayerFollow::Muhammadiyah);
-        assert_eq!(row(&st).map(|i| i.ctl), Some(Ctl::Choice(vec!["Kemenag", "Muhammadiyah (KHGT)"], Some(1))));
-        apply(&mut st, Key::PrayerCalendar, Act::Pick(0));
-        assert_eq!(st.settings.prayer.follow, PrayerFollow::Kemenag);
-    }
-
-    #[test]
     fn steppers_stay_in_range() {
         let mut st = state();
         for _ in 0..100 {
@@ -1741,10 +1725,9 @@ mod tests {
         for _ in 0..100 {
             apply(&mut st, Key::Width, Act::Step(-1));
             apply(&mut st, Key::FocusMin, Act::Step(-1));
-            apply(&mut st, Key::PrayerCountdown, Act::Step(-1));
         }
         let s = &st.settings;
-        assert_eq!((s.expanded_width, s.pomodoro.focus_min, s.prayer.remind_before_min), (480.0, 1, 0));
+        assert_eq!((s.expanded_width, s.pomodoro.focus_min), (480.0, 1));
         // Minutes go by five, and by one below five.
         assert_eq!((step_min(25, -1, 1, 180), step_min(5, -1, 1, 180), step_min(3, 1, 1, 180), step_min(5, 1, 1, 180)), (20, 4, 4, 10));
     }
@@ -1801,110 +1784,6 @@ mod tests {
     }
 
     #[test]
-    fn prayer_has_a_section_only_while_its_add_on_is_on() {
-        let st = state();
-        assert!(!sections(&st).contains(&Section::Prayer));
-        assert_eq!(sections(&st).first(), Some(&Section::General));
-        assert_eq!(sections(&st).last(), Some(&Section::About));
-    }
-
-    /// Caffeine switched on, as its switch on the Add-ons page leaves it.
-    fn with_caffeine() -> AppState {
-        let mut s = Settings::default();
-        s.set_addon(nova_core::addons::CAFFEINE.id, true);
-        AppState::new(s, Store::default())
-    }
-
-    #[test]
-    fn caffeine_has_a_section_only_while_its_add_on_is_on() {
-        assert!(!sections(&state()).contains(&Section::Caffeine));
-        let mut st = with_caffeine();
-        let list = sections(&st);
-        // After Focus (and Prayer times while that is on), with its cup.
-        let at = list.iter().position(|s| *s == Section::Caffeine).expect("its section");
-        assert_eq!((list[at - 1], list.last()), (Section::Focus, Some(&Section::About)));
-        assert_eq!((Section::Caffeine.title(), Section::Caffeine.key(), Section::Caffeine.icon()), ("Caffeine", "caffeine", Icon::Coffee));
-        // Switched off, it goes from the sidebar (an open window shows General).
-        st.addons.insert(nova_core::addons::CAFFEINE.id, nova_core::addons::Status::Off);
-        assert!(!sections(&st).contains(&Section::Caffeine));
-    }
-
-    #[test]
-    fn caffeine_rows_apply_and_stay_in_range() {
-        let mut st = with_caffeine();
-        let steppers = [Key::CaffeineBedtime, Key::CaffeineHalfLife, Key::CaffeineBedLimit, Key::CaffeineDayLimit];
-        let shown = |st: &AppState| -> Vec<String> {
-            steppers
-                .into_iter()
-                .map(|k| match row(Section::Caffeine, st, k).map(|i| i.ctl) {
-                    Some(Ctl::Stepper(v)) => v,
-                    other => panic!("{k:?}: {other:?}"),
-                })
-                .collect()
-        };
-        assert_eq!(shown(&st), ["23:00", "5 h", "35 mg", "400 mg"]);
-        // A step up: a quarter hour, the next half-life, 5 mg and 50 mg. Each saves.
-        for k in steppers {
-            st.cmds.clear();
-            apply(&mut st, k, Act::Step(1));
-            assert!(st.cmds.iter().any(|c| matches!(c, Command::SaveSettings)), "{k:?}");
-        }
-        assert_eq!(shown(&st), ["23:15", "5.5 h", "40 mg", "450 mg"]);
-        // To their ends and no further.
-        for _ in 0..100 {
-            steppers.into_iter().for_each(|k| apply(&mut st, k, Act::Step(1)));
-        }
-        assert_eq!(shown(&st), ["03:00", "15 h", "80 mg", "1000 mg"]);
-        let c = &st.settings.caffeine;
-        assert_eq!((c.bedtime, c.half_life, c.bed_limit_mg, c.day_limit_mg), (3 * 60, 15.0, 80, 1000));
-        for _ in 0..100 {
-            steppers.into_iter().for_each(|k| apply(&mut st, k, Act::Step(-1)));
-        }
-        assert_eq!(shown(&st), ["20:00", "2 h", "10 mg", "100 mg"]);
-        // Bedtime goes past midnight and back, kept as minutes after midnight.
-        st.settings.caffeine.bedtime = 23 * 60 + 45;
-        apply(&mut st, Key::CaffeineBedtime, Act::Step(1));
-        assert_eq!((st.settings.caffeine.bedtime, shown(&st)[0].as_str()), (0, "00:00"));
-        apply(&mut st, Key::CaffeineBedtime, Act::Step(1));
-        assert_eq!(st.settings.caffeine.bedtime, 15);
-        apply(&mut st, Key::CaffeineBedtime, Act::Step(-1));
-        apply(&mut st, Key::CaffeineBedtime, Act::Step(-1));
-        assert_eq!(st.settings.caffeine.bedtime, 23 * 60 + 45);
-        // A value typed into the file goes to the next step that way, or
-        // back into the rows' range.
-        for (d, to) in [(1, 23 * 60 + 15), (-1, 23 * 60)] {
-            st.settings.caffeine.bedtime = 23 * 60 + 7;
-            apply(&mut st, Key::CaffeineBedtime, Act::Step(d));
-            assert_eq!(st.settings.caffeine.bedtime, to);
-        }
-        st.settings.caffeine.bedtime = 12 * 60;
-        apply(&mut st, Key::CaffeineBedtime, Act::Step(-1));
-        assert_eq!(st.settings.caffeine.bedtime, 20 * 60);
-        st.settings.caffeine.half_life = 5.2;
-        apply(&mut st, Key::CaffeineHalfLife, Act::Step(1));
-        assert_eq!(st.settings.caffeine.half_life, 5.5);
-        st.settings.caffeine.half_life = f32::NAN;
-        apply(&mut st, Key::CaffeineHalfLife, Act::Step(-1));
-        assert_eq!(st.settings.caffeine.half_life, 4.5);
-        st.settings.caffeine.bed_limit_mg = 37;
-        apply(&mut st, Key::CaffeineBedLimit, Act::Step(-1));
-        assert_eq!(st.settings.caffeine.bed_limit_mg, 35);
-        st.settings.caffeine.day_limit_mg = 5000;
-        apply(&mut st, Key::CaffeineDayLimit, Act::Step(-1));
-        assert_eq!(st.settings.caffeine.day_limit_mg, 1000);
-        // What the rows set is what the add-on uses as it is.
-        assert_eq!(st.settings.caffeine.sane(), st.settings.caffeine);
-        // The reminder's switch.
-        let remind = |st: &AppState| row(Section::Caffeine, st, Key::CaffeineRemind).map(|i| i.ctl);
-        assert_eq!(remind(&st), Some(Ctl::Switch(Some(true))));
-        apply(&mut st, Key::CaffeineRemind, Act::Toggle);
-        assert!(!st.settings.caffeine.remind && st.cmds.iter().any(|c| matches!(c, Command::SaveSettings)));
-        assert_eq!(remind(&st), Some(Ctl::Switch(Some(false))));
-        apply(&mut st, Key::CaffeineRemind, Act::Toggle);
-        assert!(st.settings.caffeine.remind);
-    }
-
-    #[test]
     fn the_sidebar_has_room_for_every_section_at_full_height() {
         // Every section but About is a row from the top, About sits 12 DIPs
         // above the card's bottom (`draw_sidebar`), with Prayer times,
@@ -1914,18 +1793,6 @@ mod tests {
         let last = NAV_Y + rows * (NAV_H + NAV_GAP) - NAV_GAP;
         assert!(last + NAV_GAP <= CARD_H - 12.0 - NAV_H, "Windows: {last}");
         assert!(28.0 + last + NAV_GAP <= 600.0 - 12.0 - NAV_H, "Mac: {last}");
-    }
-
-    #[test]
-    fn caffeine_fits_the_window_at_its_full_height_without_scrolling() {
-        let st = with_caffeine();
-        let content: f32 = blocks(Section::Caffeine, &st).iter().map(|b| block_h(&st, b) + GROUP_GAP).sum();
-        assert!(content + 16.0 <= CARD_H - CONTENT_Y - 1.0, "{content}");
-        // Its help lines say the half-life's usual range and the day's limits.
-        let sub = |k| row(Section::Caffeine, &st, k).and_then(|i| i.sub).unwrap_or_default();
-        assert_eq!(sub(Key::CaffeineHalfLife), "Most adults: 2 to 10 hours");
-        assert_eq!(sub(Key::CaffeineDayLimit), "400 mg a day for healthy adults, 200 mg in pregnancy");
-        assert_eq!(sub(Key::CaffeineRemind), format!("On the island, {} minutes before", caffeine::REMIND_BEFORE));
     }
 
     #[test]
@@ -1939,7 +1806,7 @@ mod tests {
         st.settings.theme = Theme::Pill;
         assert!(looks(&st).contains(&"Status"));
         st.settings.theme = Theme::Oyen;
-        assert!(looks(&st).contains(&"Oyen"));
+        assert!(looks(&st).contains(&"Nova"));
         // Diorama rests as its picture: with the time, alone, or hidden. It
         // draws its clock for a status bar picked in Pill, and the picture
         // alone for eyes picked elsewhere.
@@ -1974,7 +1841,7 @@ mod tests {
 
     #[test]
     fn every_theme_has_a_card_in_the_pickers_order() {
-        assert_eq!(THEMES.map(|t| t.1), ["Classic", "Oyen", "Glass", "Pill", "Diorama"]);
+        assert_eq!(THEMES.map(|t| t.1), ["Classic", "Nova Edition", "Glass", "Pill", "Diorama"]);
         for (i, (theme, name, line)) in THEMES.iter().enumerate() {
             assert_eq!(place(*theme), i, "{name}");
             assert!(!line.is_empty(), "{name} says what it is");

@@ -8,7 +8,7 @@
 //!
 //! 1. [`Provider::wants`]: which files on this computer to read (the
 //!    service's own sign-in or logs), a Mac keychain item, or a key the
-//!    person typed into Oyenza Studio. The app reads them ([`Got`]).
+//!    person typed into Nexora. The app reads them ([`Got`]).
 //! 2. [`Provider::next`], called with what was read and the answers so far:
 //!    either a request to make ([`Step::Fetch`], at most [`MAX_FETCHES`] a
 //!    refresh), a program to run ([`Step::Run`], at most [`MAX_RUNS`], for a
@@ -28,7 +28,7 @@
 //! - A sign-in read here goes only to its own service's server (the token
 //!   from Codex's file goes to chatgpt.com, never anywhere else), and never
 //!   into the log, an error message or a snapshot.
-//! - Ask as Oyenza Studio: never set a `User-Agent` that pretends to be
+//! - Ask as Nexora: never set a `User-Agent` that pretends to be
 //!   another app.
 //! - Unknown is not zero: a number the answer doesn't carry stays `None`.
 
@@ -238,7 +238,7 @@ pub enum Want {
     /// A macOS keychain password (generic password, by service and account).
     /// Windows answers [`Got::Missing`].
     Keychain { service: String, account: Option<String> },
-    /// A key the person typed into Oyenza Studio for this service, kept
+    /// A key the person typed into Nexora for this service, kept
     /// sealed by the app (DPAPI / keychain), by name.
     Secret(&'static str),
     /// `len` bytes of a file from `offset` (fewer at its end), for files too
@@ -496,7 +496,7 @@ pub trait Provider: Sync {
         false
     }
 
-    /// The service needs a key typed into Oyenza Studio ([`Want::Secret`]);
+    /// The service needs a key typed into Nexora ([`Want::Secret`]);
     /// the tab then offers a field for it.
     fn takes_key(&self) -> Option<KeyAsk> {
         None
@@ -525,8 +525,20 @@ pub fn all() -> [&'static dyn Provider; 5] {
     ]
 }
 
+/// Look up a retained AI usage provider by id (`None` for removed providers).
+pub fn try_provider(id: ProviderId) -> Option<&'static dyn Provider> {
+    match id {
+        ProviderId::Codex => Some(&codex::Codex),
+        ProviderId::Claude => Some(&claude::Claude),
+        ProviderId::Gemini => Some(&gemini::Gemini),
+        ProviderId::Antigravity => Some(&antigravity::Antigravity),
+        ProviderId::Copilot => Some(&copilot::Copilot),
+        _ => None,
+    }
+}
+
 pub fn provider(id: ProviderId) -> &'static dyn Provider {
-    all().into_iter().find(|p| p.id() == id).unwrap_or(&codex::Codex)
+    try_provider(id).unwrap_or(&codex::Codex)
 }
 
 /// What a service's plan looks like right now.
@@ -716,7 +728,7 @@ pub enum Trouble {
     /// The sign-in here has expired; the service's own app renews it the
     /// next time it runs (we never do).
     Expired,
-    /// It needs a key typed into Oyenza Studio.
+    /// It needs a key typed into Nexora.
     NeedsKey,
     /// The service refused the sign-in or key (401/403).
     Refused,
@@ -765,7 +777,7 @@ pub fn reply_json(r: &Result<Reply, NetFail>) -> Result<Value, Trouble> {
     }
 }
 
-/// "someone@example.com" -> "sâ€¢â€¢â€¢@example.com"; anything else keeps its first
+/// "someone@example.com" -> "s•••@example.com"; anything else keeps its first
 /// character only.
 pub fn mask_email(s: &str) -> String {
     let s = s.trim();
@@ -775,8 +787,8 @@ pub fn mask_email(s: &str) -> String {
         None => return String::new(),
     };
     match s.split_once('@') {
-        Some((_, domain)) => format!("{first}â€¢â€¢â€¢@{domain}"),
-        None => format!("{first}â€¢â€¢â€¢"),
+        Some((_, domain)) => format!("{first}•••@{domain}"),
+        None => format!("{first}•••"),
     }
 }
 
@@ -1014,10 +1026,17 @@ mod tests {
 
     #[test]
     fn ids_round_trip_and_cover_every_service() {
-        for (p, id) in all().iter().zip(ProviderId::ALL) {
-            assert_eq!(p.id(), id, "all() is out of order at {id:?}");
+        for p in all() {
+            let id = p.id();
             assert_eq!(ProviderId::from_key(id.key()), Some(id));
+            assert_eq!(try_provider(id).map(|q| q.id()), Some(id));
             assert_eq!(provider(id).id(), id);
+        }
+        for id in ProviderId::ALL {
+            assert_eq!(ProviderId::from_key(id.key()), Some(id));
+            if let Some(p) = try_provider(id) {
+                assert_eq!(p.id(), id);
+            }
         }
     }
 
@@ -1060,8 +1079,8 @@ mod tests {
         assert_eq!(Money::usd(0.0002).fmt(), "<$0.001");
         assert_eq!(Money::usd(0.0).fmt(), "$0.00");
         assert_eq!(micros(f64::NAN), 0);
-        assert_eq!(mask_email("someone@example.com"), "sâ€¢â€¢â€¢@example.com");
-        assert_eq!(mask_email("org-123"), "oâ€¢â€¢â€¢");
+        assert_eq!(mask_email("someone@example.com"), "s•••@example.com");
+        assert_eq!(mask_email("org-123"), "o•••");
     }
 
     #[test]

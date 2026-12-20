@@ -1,4 +1,4 @@
-﻿//! User settings, stored as JSON next to the data store.
+//! User settings, stored as JSON next to the data store.
 
 use crate::pomodoro::PomodoroConfig;
 use serde::{Deserialize, Serialize};
@@ -27,8 +27,8 @@ pub enum Theme {
     /// The plain black island.
     #[default]
     Classic,
-    /// Oyen, the Oyenza cat, lives in the island: he peeks over its edge
-    /// while it rests, bobs to the music and takes Oyen's orange as accent.
+    /// Nova theme: takes Nova's orange accent and orbits the island.
+    #[serde(alias = "nova")]
     Oyen,
     /// Liquid glass: the island bends, frosts and tints what's under it.
     Glass,
@@ -241,7 +241,7 @@ impl Settings {
         !self.addons.contains_key(id)
     }
 
-    /// Screen recorder: on once Oyenza Studio Recorder is `installed`, unless
+    /// Screen recorder: on once Nexora Recorder is `installed`, unless
     /// the person switched it off (installing the recorder is the switch).
     pub fn recorder_on(&self, installed: bool) -> bool {
         installed && self.addons.get(crate::addons::SCREEN_RECORDER.id).copied().unwrap_or(true)
