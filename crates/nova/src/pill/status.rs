@@ -1,4 +1,4 @@
-﻿//! The status bar idle look (`IdleStyle::Status`): a wider resting pill
+//! The status bar idle look (`IdleStyle::Status`): a wider resting pill
 //! like a status bar (ref4, spec 6.6). The volume on the left, the date and
 //! the time in a lighter inner pill, the battery on the right (its
 //! percentage and a drawn battery, a bolt inside while it charges).
@@ -63,9 +63,8 @@ pub fn looks(theme: Theme) -> &'static [IdleStyle] {
     const ALL: [IdleStyle; 5] = [IdleStyle::Clock, IdleStyle::Eyes, IdleStyle::Minimal, IdleStyle::Hidden, IdleStyle::Status];
     const DIORAMA: [IdleStyle; 3] = [IdleStyle::Clock, IdleStyle::Minimal, IdleStyle::Hidden];
     match theme {
-        Theme::Pill => &ALL,
         Theme::Diorama => &DIORAMA,
-        _ => &ALL[..4],
+        _ => &ALL,
     }
 }
 
@@ -75,7 +74,7 @@ pub fn looks(theme: Theme) -> &'static [IdleStyle] {
 /// theme).
 pub fn shown(theme: Theme, style: IdleStyle) -> IdleStyle {
     match style {
-        IdleStyle::Status if theme != Theme::Pill => IdleStyle::Clock,
+        IdleStyle::Status if theme == Theme::Diorama => IdleStyle::Clock,
         IdleStyle::Eyes if theme == Theme::Diorama => IdleStyle::Minimal,
         _ => style,
     }
