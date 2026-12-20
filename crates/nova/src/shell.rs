@@ -1,4 +1,4 @@
-﻿//! Opening files, folders and URLs.
+//! Opening files, folders and URLs.
 //!
 //! `ShellExecuteW` never runs on the UI thread: shell handlers may run a
 //! nested modal loop there that swallows the island's messages, and a UNC
