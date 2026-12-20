@@ -1307,20 +1307,8 @@ fn render_scene(gfx: &mut Gfx, scene: Scene, theme: Theme, notch: Option<Notch>,
             st.ui.today_pick = (scene == Scene::TodayPicked).then(|| day_num(&today).unwrap_or(0) + 10);
             st.ui.today_jump = st.ui.today_pick.is_some();
             st.ui.today_drawn = st.now;
-            let o = &mut st.oyenza;
-            o.agenda_unix = Some(st.unix - 120);
-            match scene {
-                Scene::TodayDay | Scene::TodayPicked => {
-                    o.agenda = Some(sample(&today, now_min));
-                    o.agenda_state = crate::state::AgendaState::Ready;
-                }
-                Scene::TodayOff => {
-                    let mut a = sample(&today, now_min);
-                    a.apps.googlecalendar = Source::Off;
-                    a.events.clear();
             st.page = PageKind::Media;
             Mode::Expanded(PageKind::Media)
-        }
         }
         Scene::Diorama(shows) => {
             let (hour, minute) = shows.time();
