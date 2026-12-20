@@ -1,4 +1,4 @@
-﻿//! The AI tab: how much of each AI coding plan is left, one card per
+//! The AI tab: how much of each AI coding plan is left, one card per
 //! service on this computer (`studio_usage`, read by `services::usage`
 //! into `st.usage`; the person's choices are `settings.usage`).
 //!
