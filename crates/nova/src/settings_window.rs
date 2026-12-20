@@ -1,4 +1,4 @@
-﻿//! The Settings window's content: every setting Oyenza Studio has, in a
+//! The Settings window's content: every setting Oyenza Studio has, in a
 //! sidebar of sections (General, Appearance, Island, Music and lyrics,
 //! Pop-ups, Tabs, Add-ons, Focus, Prayer, Caffeine, AI, Oyenza, About), called
 //! Advanced settings. The last row of the island's Settings page (behind
@@ -161,7 +161,7 @@ pub enum Section {
 }
 
 impl Section {
-    pub const ALL: [Section; 13] = [
+    pub const ALL: [Section; 10] = [
         Section::General,
         Section::Appearance,
         Section::Island,
@@ -170,10 +170,7 @@ impl Section {
         Section::Tabs,
         Section::Addons,
         Section::Focus,
-        Section::Prayer,
-        Section::Caffeine,
         Section::Ai,
-        Section::Oyenza,
         Section::About,
     ];
 
