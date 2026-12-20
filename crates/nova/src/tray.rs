@@ -1,4 +1,4 @@
-﻿//! Notification-area icon and its menu (also shown on right-click of the island).
+//! Notification-area icon and its menu (also shown on right-click of the island).
 
 use crate::events::WM_APP_TRAY;
 use nova_core::settings::{IdleStyle, Settings, Theme};
@@ -130,7 +130,7 @@ pub fn menu_items(s: &Settings, pinned: bool) -> Vec<MenuItem> {
         item("Keep island open", MenuCmd::TogglePinned, pinned),
         MenuItem::Sub {
             label: "Theme".into(),
-            items: vec![theme("Classic", Theme::Classic), theme("Nova Edition", Theme::Oyen), theme("Glass", Theme::Glass), theme("Pill", Theme::Pill), theme("Diorama", Theme::Diorama)],
+            items: vec![theme("Classic", Theme::Classic), theme("Nova", Theme::Oyen), theme("Glass", Theme::Glass), theme("Pill", Theme::Pill), theme("Diorama", Theme::Diorama)],
         },
         // The status bar is listed only in Pill, as on the Settings page: the
         // other themes would draw the clock for it (Diorama its picture).
@@ -403,7 +403,7 @@ mod tests {
 
     #[test]
     fn the_theme_submenu_has_every_theme_and_checks_the_one_in_use() {
-        let names = ["Classic", "Nova Edition", "Glass", "Pill", "Diorama"];
+        let names = ["Classic", "Nova", "Glass", "Pill", "Diorama"];
         let choices = theme_choices(&Settings::default());
         assert_eq!(choices.iter().map(|c| c.0.as_str()).collect::<Vec<_>>(), names);
         for (i, (label, cmd, _)) in choices.iter().enumerate() {
