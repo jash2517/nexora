@@ -1,4 +1,4 @@
-﻿//! `poni --render <dir> [--theme classic|oyen|glass|pill|diorama] [--notch]`: draw the island's
+//! `poni --render <dir> [--theme classic|oyen|glass|pill|diorama] [--notch]`: draw the island's
 //! states with sample data into PNGs, offscreen, through the Mac renderer.
 //! CI runs it on a Mac with no notch and no person at the screen, so this is
 //! how the Mac drawing gets looked at: every page and activity, each theme,
@@ -1154,7 +1154,7 @@ fn media(st: &mut AppState) {
         can_seek: true,
         track_key: MediaSession::make_track_key(TITLE, ARTIST, ALBUM),
     });
-    st.lyrics = LyricsState { track_key: MediaSession::make_track_key(TITLE, ARTIST, ALBUM), status: LyricsStatus::Found, lyrics: Some(parse_lrc(LYRICS_LRC)), source: "Sample".into(), ruby: Vec::new(), wants_ja_readings: false };
+    st.lyrics = LyricsState { track_key: MediaSession::make_track_key(TITLE, ARTIST, ALBUM), status: LyricsStatus::Found, lyrics: Some(parse_lrc(LYRICS_LRC)), source: "Sample".into() };
 }
 
 /// Music playing the Japanese song with its `readings`, the Japanese
@@ -1173,8 +1173,6 @@ fn media_japanese(st: &mut AppState, readings: &Pronounced, status: AddonStatus)
     }
     st.lyrics.track_key = key;
     st.lyrics.lyrics = Some(parse_lrc(LYRICS_JA));
-    st.lyrics.ruby = readings.ruby.clone();
-    st.lyrics.wants_ja_readings = readings.wants_ja_readings;
 }
 
 /// The Japanese readings add-on at `status` (a download's total filled in),
@@ -1294,7 +1292,6 @@ fn render_scene(gfx: &mut Gfx, scene: Scene, theme: Theme, notch: Option<Notch>,
             Mode::Expanded(p)
         }
         Scene::UpdateSheet | Scene::UpdateReady => {
-            st.update = crate::state::UpdateView { offer: Some(fake_release()), sheet: true, ready: scene == Scene::UpdateReady, ..Default::default() };
             st.page = PageKind::Settings;
             Mode::Expanded(PageKind::Settings)
         }
