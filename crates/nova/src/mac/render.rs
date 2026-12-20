@@ -1,4 +1,4 @@
-﻿//! `poni --render <dir> [--theme classic|oyen|glass|pill|diorama] [--notch]`: draw the island's
+//! `poni --render <dir> [--theme classic|oyen|glass|pill|diorama] [--notch]`: draw the island's
 //! states with sample data into PNGs, offscreen, through the Mac renderer.
 //! CI runs it on a Mac with no notch and no person at the screen, so this is
 //! how the Mac drawing gets looked at: every page and activity, each theme,
@@ -1068,11 +1068,6 @@ fn render_scene(gfx: &mut Gfx, scene: Scene, theme: Theme, notch: Option<Notch>,
             Mode::Expanded(PageKind::Settings)
         }
         Scene::TodayDay | Scene::TodayNoApps | Scene::TodayTiles | Scene::TodayOff | Scene::TodayPicked => {
-            st.page = PageKind::Media;
-            Mode::Expanded(PageKind::Media)
-        }
-            st.ui.today_jump = st.ui.today_pick.is_some();
-            st.ui.today_drawn = st.now;
             st.page = PageKind::Media;
             Mode::Expanded(PageKind::Media)
         }
