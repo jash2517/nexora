@@ -1,4 +1,4 @@
-﻿//! The Mac app: owns the island panel, state and renderer; routes AppKit
+//! The Mac app: owns the island panel, state and renderer; routes AppKit
 //! input, timers and page commands.
 //!
 //! The island behaves as on Windows (`../app.rs`): it lifts under the pointer,

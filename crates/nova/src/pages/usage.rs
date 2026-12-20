@@ -770,7 +770,7 @@ fn empty(ui: &mut Ui, st: &mut AppState, r: Rect) {
     // (OpenCode Go and Kimi Code too, though they also take a key); a key:
     // every service that takes one. The worker's own rule decides which is which.
     let dirs = usage::Dirs::sample(if cfg!(target_os = "macos") { usage::Os::Mac } else { usage::Os::Windows });
-    let ids = ProviderId::ALL.into_iter().filter(|id| *id != ProviderId::Oyenza);
+    let ids = usage::all().into_iter().map(|p| p.id());
     let found: Vec<ProviderId> = ids.clone().filter(|id| !usage::pace::typed_key_only(&usage::provider(*id).wants(&dirs), false)).collect();
     let keyed: Vec<ProviderId> = ids.filter(|id| usage::provider(*id).takes_key().is_some()).collect();
     let mut body = format!("Studio looks for {} on this computer.", names(&found, "and"));
@@ -804,12 +804,6 @@ fn empty(ui: &mut Ui, st: &mut AppState, r: Rect) {
             open_key(&mut st.ui.usage, id);
         }
     }
-    let label = "Connect Oyenza Inference";
-    let cw = ui.pill_width(label, false, true);
-    let connect = Rect::new(add.right() + PILL_GAP, y, cw, PILL_SMALL);
-    if connect.right() <= r.right() + 0.5 && ui.pill(wid("usage.empty-connect"), connect, label, None, PillStyle::Utility).clicked {
-        act(ui, st, ProviderId::Oyenza, Does::Connect);
-    }
 }
 
 /// "Codex, Claude Code and Gemini CLI" (or "... or ...").
@@ -826,13 +820,14 @@ fn names(ids: &[ProviderId], last_word: &str) -> String {
 /// Every service, in order: shown or hidden, its key (typed into a masked
 /// field that opens under its row), and Oyenza Inference's connection.
 fn list(ui: &mut Ui, st: &mut AppState, view: Rect, dt: f32, moving: &mut bool) {
-    let intro = "Each sign-in is read on this computer and goes only to its own service. Oyenza never sees your other plans.";
+    let intro = "Each sign-in is read on this computer and goes only to its own service.";
     let intro_st = TextStyle::caption().color(palette::TEXT_DIM).wrap().top();
     let intro_h = ui.c.measure(intro, &intro_st, view.w).1.ceil();
     let editing = st.ui.usage.editing.filter(|id| usage::provider(*id).takes_key().is_some());
-    let mut rows = Vec::with_capacity(ProviderId::ALL.len());
+    let retained = usage::all().map(|p| p.id());
+    let mut rows = Vec::with_capacity(retained.len());
     let mut y = intro_h + INTRO_GAP;
-    for id in ProviderId::ALL {
+    for id in retained {
         rows.push((id, y));
         y += ROW_H + if editing == Some(id) { EDIT_H } else { 0.0 };
     }

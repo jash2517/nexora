@@ -1,4 +1,4 @@
-﻿//! What the collapsed island shows: idle pill, live activities (a screen
+//! What the collapsed island shows: idle pill, live activities (a screen
 //! recording, media, timer, the minutes before a prayer, the readout over
 //! games, downloads), HUD
 //! pop-ups (volume, charging, Bluetooth) and notices.
@@ -255,8 +255,14 @@ pub fn geom(m: &Mode, st: &AppState) -> Geom {
     }
     match m {
         Mode::Idle => match st.settings.idle_style {
-            // The status bar is the Pill theme's; the other themes show the clock.
-            IdleStyle::Clock | IdleStyle::Status => {
+            IdleStyle::Status => {
+                if let Some(g) = crate::pill::status::geom(st) {
+                    return g;
+                }
+                let base = if st.settings.use_24h { 84.0 } else { 104.0 };
+                Geom::new(base, 30.0, 14.0)
+            }
+            IdleStyle::Clock => {
                 let base = if st.settings.use_24h { 84.0 } else { 104.0 };
                 let badge = match clock_badge(st) {
                     Some(ClockBadge::Charging) => 22.0,
@@ -419,7 +425,10 @@ fn snap(ui: &Ui, v: f32) -> f32 {
 fn draw_idle(ui: &mut Ui, st: &mut AppState, body: Rect) {
     let cy = body.center().y;
     match st.settings.idle_style {
-        IdleStyle::Clock | IdleStyle::Status => {
+        IdleStyle::Status => {
+            crate::pill::status::draw(ui, st, body);
+        }
+        IdleStyle::Clock => {
             // Oyen theme: he peeks on the left and the clock centres in the rest.
             let body = if oyen::on(st.settings.theme) {
                 draw_oyen_rest(ui, st, body, body.x + 11.0 + OYEN_CLOCK_W / 2.0, OYEN_CLOCK_W, body.bottom() - 5.0);

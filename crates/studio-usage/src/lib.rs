@@ -1,4 +1,4 @@
-﻿//! AI usage: how much of each AI coding plan a person has left (Codex,
+//! AI usage: how much of each AI coding plan a person has left (Codex,
 //! Claude Code, OpenCode Go and the rest), for the AI tab, plus their
 //! inference.oyenza.com balance once they connect it.
 //!
@@ -526,7 +526,7 @@ pub fn all() -> [&'static dyn Provider; 5] {
 }
 
 pub fn provider(id: ProviderId) -> &'static dyn Provider {
-    all()[ProviderId::ALL.iter().position(|p| *p == id).unwrap_or(0)]
+    all().into_iter().find(|p| p.id() == id).unwrap_or(&codex::Codex)
 }
 
 /// What a service's plan looks like right now.

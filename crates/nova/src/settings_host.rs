@@ -1,4 +1,4 @@
-﻿//! The Settings window on Windows: a borderless layered window that shows
+//! The Settings window on Windows: a borderless layered window that shows
 //! the Settings content (`settings_window::View`) with a renderer of its own
 //! (`Gfx`, always the software one: it draws only when something in it
 //! changes), so its rounded card and soft shadow sit on the desktop like the
