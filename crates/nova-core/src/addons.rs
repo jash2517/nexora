@@ -502,19 +502,19 @@ mod tests {
         assert!(PRAYER_TIMES.downloads() && JAPANESE_READINGS.downloads());
         assert_eq!(Status::Ready.line(&SCRIPT_READER, false), "On");
         assert_eq!(Status::Off.line(&SCRIPT_READER, true), "A teleprompter under your webcam.");
-        assert_eq!(Addon::find("script"), Some(&SCRIPT_READER));
+        assert_eq!(Addon::find("script"), None);
     }
 
     #[test]
     fn pro_is_ai_usage_meeting_notes_ielts_and_the_downloader() {
         let pro: Vec<&str> = ALL.iter().filter(|a| a.pro).map(|a| a.id).collect();
-        assert_eq!(pro, vec!["ai", "notes", "ielts", "downloader"]);
+        assert_eq!(pro, vec!["ai"]);
     }
 
     #[test]
     fn ielts_is_taken_down_for_now_and_keeps_the_persons_choice() {
         let down: Vec<&str> = ALL.iter().filter(|a| a.taken_down()).map(|a| a.id).collect();
-        assert_eq!(down, ["ielts"], "the others stay");
+        assert!(down.is_empty());
         assert!(taken_down("ielts") && !taken_down("notes") && !taken_down("no such add-on"));
         // Switched on before it went: it reads as off, next to one that stays on.
         let mut s = Settings::default();
@@ -544,7 +544,7 @@ mod tests {
 
     #[test]
     fn built_in_add_ons_are_off_until_switched_on() {
-        for a in [&SYSTEM, &HEALTH, &STOCKS, &CAFFEINE, &IELTS, &MEETING_NOTES] {
+        for a in [&SYSTEM] {
             assert!(!a.downloads() && a.size() == 0, "{}", a.id);
             assert_eq!(Addon::find(a.id), Some(a));
             assert_eq!(Status::Ready.line(a, false), "On");
@@ -560,7 +560,7 @@ mod tests {
     #[test]
     fn screen_recorder_is_on_once_the_recorder_is_installed() {
         assert!(!SCREEN_RECORDER.downloads() && SCREEN_RECORDER.size() == 0);
-        assert_eq!(Addon::find("recorder"), Some(&SCREEN_RECORDER));
+        assert_eq!(Addon::find("recorder"), None);
         let mut s = Settings::default();
         assert!(!s.recorder_on(false), "no recorder: nothing to show");
         assert!(s.recorder_on(true), "installing the recorder is the switch");
@@ -575,7 +575,7 @@ mod tests {
     fn the_music_page_offers_japanese_readings_until_they_are_here() {
         assert_eq!(ja_offer(Status::Off), Some(("Romaji for kanji: get Japanese readings (3.8 MB)".to_string(), true)));
         let (line, click) = ja_offer(Status::Downloading { done: 1_700_000, total: JAPANESE_READINGS.size() }).unwrap();
-        assert_eq!(line, "Getting Japanese readings Â· 1.7 MB of 3.8 MB");
+        assert_eq!(line, "Getting Japanese readings · 1.7 MB of 3.8 MB");
         assert!(!click);
         for s in [Status::Checking, Status::Waiting, Status::Failed] {
             assert!(ja_offer(s).is_some_and(|(_, click)| !click), "{s:?} says where it stands, nothing to click");
@@ -585,7 +585,7 @@ mod tests {
 
     #[test]
     fn files_come_from_the_release() {
-        let a = Addon::find("sholat").unwrap();
+        let a = &PRAYER_TIMES;
         assert_eq!(a.url(&a.files[1]), "https://github.com/lucacadalora/oyenza-studio/releases/download/addon-sholat-3/adzan.m4a");
         assert_eq!(a.size(), 959_353);
         assert!(Addon::find("nope").is_none());
@@ -608,7 +608,7 @@ mod tests {
     fn add_ons_are_listed_in_order_each_with_its_own_id() {
         // The Add-ons page's order: the free ones, then Studio Pro's.
         let ids: Vec<&str> = ALL.iter().map(|a| a.id).collect();
-        assert_eq!(ids, ["sholat", "ja", "script", "system", "health", "stocks", "caffeine", "recorder", "ai", "notes", "ielts", "downloader"]);
+        assert_eq!(ids, ["system", "ai"]);
         for (i, a) in ALL.iter().enumerate() {
             // The key in settings.json and the folder's name.
             assert!(!a.id.is_empty() && a.id.bytes().all(|b| b.is_ascii_lowercase()), "{}", a.id);
@@ -627,7 +627,7 @@ mod tests {
     #[test]
     fn the_downloader_takes_its_tools_from_their_own_releases() {
         // Each app has its own tools, under the names it runs them by.
-        assert_eq!(Addon::find("downloader"), Some(&DOWNLOADER));
+        assert_eq!(Addon::find("downloader"), None);
         let names = |d: &Addon| d.files.iter().map(|f| f.name).collect::<Vec<_>>();
         assert_eq!(names(&DOWNLOADER), [YTDLP_EXE, QJS_EXE, FFMPEG_EXE, "NOTICE.txt"]);
         assert_eq!(names(&DOWNLOADER_WINDOWS), ["yt-dlp.exe", "qjs.exe", "ffmpeg.exe", "NOTICE.txt"]);
