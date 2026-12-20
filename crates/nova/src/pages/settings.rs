@@ -100,7 +100,7 @@ fn idle_name(s: IdleStyle, eyes: &'static str) -> &'static str {
 /// The idle looks `theme` offers, as the picker names them.
 fn idle_names(theme: Theme) -> Vec<&'static str> {
     // In the Oyen theme the eyes are Oyen's own (as in the tray menu).
-    let eyes = if theme == Theme::Oyen { "Nova" } else { "Eyes" };
+    let eyes = "Eyes";
     status::looks(theme).iter().map(|s| idle_name(*s, eyes)).collect()
 }
 
