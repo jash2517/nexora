@@ -1,4 +1,4 @@
-﻿//! What plays on the Mac, for the island.
+//! What plays on the Mac, for the island.
 //!
 //! * macOS's own now-playing service, which every player reports to: a
 //!   browser's tab (YouTube, YouTube Music, Spotify on the web), the Spotify

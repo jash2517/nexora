@@ -7,11 +7,7 @@
 
 use crate::gfx::Image;
 use crate::state::{MediaSession, PowerState, SysStats};
-use nova_core::health::HealthSnapshot;
 use nova_core::lrc::Lyrics;
-use nova_core::agenda;
-use nova_core::oyenza::{Activity, Arrival, Bill, Saved};
-use nova_core::romanize::Ruby;
 use nova_core::timeline::Timeline;
 use std::sync::mpsc::Sender;
 

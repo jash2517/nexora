@@ -7,23 +7,15 @@
 //! sounds). Oyenza sign-in is the Windows app's worker, shared as is.
 
 // This file is loaded with #[path], so its modules sit in services/ by path.
-#[path = "services/adzan.rs"]
-pub mod adzan;
 // Antigravity's `agy`, run for the AI tab.
 #[path = "services/agy.rs"]
 pub mod agy;
 #[path = "services/audio.rs"]
 pub mod audio;
-// Meeting notes' two sources (the microphone, and the Mac's own sound).
-#[path = "services/capture.rs"]
-pub mod capture;
 #[path = "services/cf.rs"]
 mod cf;
 #[path = "services/clipboard.rs"]
 pub mod clipboard;
-// Live words' line (URLSession's WebSocket), for Meeting notes.
-#[path = "services/ws.rs"]
-pub mod ws;
 #[path = "services/fullscreen.rs"]
 pub mod fullscreen;
 #[path = "services/http.rs"]
@@ -34,10 +26,6 @@ pub mod keychain;
 pub mod media;
 #[path = "services/mediaremote.rs"]
 mod mediaremote;
-#[path = "services/mic.rs"]
-pub mod mic;
-#[path = "services/romanize.rs"]
-pub mod romanize;
 #[path = "services/secret.rs"]
 pub mod secret;
 #[path = "services/smc.rs"]
