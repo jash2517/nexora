@@ -45,29 +45,11 @@ pub mod smc;
 // Lyrics (LRCLIB, and Apple Music's own with the person's token) are the
 // Windows app's code, shared as is: only its HTTP client, token store and
 // romaji readings above are the Mac's.
-#[path = "../services/applemusic.rs"]
-pub mod applemusic;
 #[path = "../services/lyrics.rs"]
 pub mod lyrics;
 // So is the add-ons' downloader: the Mac offers every add-on with it.
 #[path = "../services/addons.rs"]
 pub mod addons;
-// And the Downloader add-on's runner (a process group per download here).
-#[path = "../services/downloader.rs"]
-pub mod downloader;
-// And the IELTS coach's calls (its microphone and voice are the Mac's: mic.rs, voice.rs).
-#[path = "../services/ielts.rs"]
-pub mod ielts;
-// And Meeting notes' recording and handing over (its sources: capture.rs).
-#[path = "../services/notes.rs"]
-pub mod notes;
-// And its live words (their line: ws.rs above).
-#[path = "../services/notes_live.rs"]
-pub mod notes_live;
-#[cfg(test)]
-#[path = "../services/downloader_live.rs"]
-mod downloader_live;
-#[path = "../services/cities.rs"]
 pub mod cities;
 // And Oyenza sign-in: its key goes through secret.rs above.
 #[path = "../services/oyenza.rs"]
