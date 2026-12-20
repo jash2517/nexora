@@ -1,4 +1,4 @@
-//! `poni --render <dir> [--theme classic|oyen|glass|pill|diorama] [--notch]`: draw the island's
+﻿//! `poni --render <dir> [--theme classic|oyen|glass|pill|diorama] [--notch]`: draw the island's
 //! states with sample data into PNGs, offscreen, through the Mac renderer.
 //! CI runs it on a Mac with no notch and no person at the screen, so this is
 //! how the Mac drawing gets looked at: every page and activity, each theme,
@@ -80,18 +80,18 @@ const LYRICS_LRC: &str = "\
 /// The same song in Japanese (the Windows self-test's, written for the test;
 /// the smoke run plays it too).
 pub const LYRICS_JA: &str = "\
-[00:38.00]æœã‚’ãŸãŸã‚“ã§å°ã•ãªå½¢ã«ã—ãŸ
-[00:43.50]æ¸¯ã®å£ã®ãã°ã§æ°´ã«æµ®ã‹ã¹ãŸ
-[00:49.00]ç«¯ã«ã«ã˜ã‚“ã ã‚¤ãƒ³ã‚¯ã€æ˜”ã®åå‰
-[00:54.50]æµã‚Œã‚’è¦‹ã¤ã‘ã¦ã€é ãã¸è¡Œã£ãŸ
-[01:00.00]ç´™ã®èˆŸã‚ˆã€è¨€ãˆãªã‹ã£ãŸè¨€è‘‰ã‚’é‹ã‚“ã§
-[01:05.50]ç°è‰²ã®æµ·ã‚’ã“ãˆã¦æ¹¾ã®å‘ã“ã†ã¸
-[01:11.00]æ½®ãŒã‚„ã•ã—ã‘ã‚Œã°å…‰ã‚’è¦‹ã¤ã‘ã‚‹
-[01:16.50]æ¡Ÿæ©‹ã®ãƒ©ãƒ³ã‚¿ãƒ³ã¯å¤œé€šã—ç¯ã‚‹
-[01:22.00]å°ã•ãªå¸†ã¯ã©ã‚Œã‚‚å‡ºã›ãªã„æ‰‹ç´™
-[01:27.50]å°ã•ãªæ³¢ã¯ã©ã‚Œã‚‚èª°ã‹ã®æƒ³ã„
-[01:33.00]ã ã‹ã‚‰ ã¾ãŸ ã²ã¨ã¤ ãŠã£ã¦ ãªãŒã™ã‚ˆ
-[01:38.50]ç´™ã®èˆŸã‚ˆã€ã„ã¤ã‹ãã“ã§ä¼šãŠã† OK
+[00:38.00]Ã¦Å“ÂÃ£â€šâ€™Ã£ÂÅ¸Ã£ÂÅ¸Ã£â€šâ€œÃ£ÂÂ§Ã¥Â°ÂÃ£Ââ€¢Ã£ÂÂªÃ¥Â½Â¢Ã£ÂÂ«Ã£Ââ€”Ã£ÂÅ¸
+[00:43.50]Ã¦Â¸Â¯Ã£ÂÂ®Ã¥Â£ÂÃ£ÂÂ®Ã£ÂÂÃ£ÂÂ°Ã£ÂÂ§Ã¦Â°Â´Ã£ÂÂ«Ã¦ÂµÂ®Ã£Ââ€¹Ã£ÂÂ¹Ã£ÂÅ¸
+[00:49.00]Ã§Â«Â¯Ã£ÂÂ«Ã£ÂÂ«Ã£ÂËœÃ£â€šâ€œÃ£ÂÂ Ã£â€šÂ¤Ã£Æ’Â³Ã£â€šÂ¯Ã£â‚¬ÂÃ¦Ëœâ€Ã£ÂÂ®Ã¥ÂÂÃ¥â€°Â
+[00:54.50]Ã¦ÂµÂÃ£â€šÅ’Ã£â€šâ€™Ã¨Â¦â€¹Ã£ÂÂ¤Ã£Ââ€˜Ã£ÂÂ¦Ã£â‚¬ÂÃ©ÂÂ Ã£ÂÂÃ£ÂÂ¸Ã¨Â¡Å’Ã£ÂÂ£Ã£ÂÅ¸
+[01:00.00]Ã§Â´â„¢Ã£ÂÂ®Ã¨Ë†Å¸Ã£â€šË†Ã£â‚¬ÂÃ¨Â¨â‚¬Ã£ÂË†Ã£ÂÂªÃ£Ââ€¹Ã£ÂÂ£Ã£ÂÅ¸Ã¨Â¨â‚¬Ã¨â€˜â€°Ã£â€šâ€™Ã©Ââ€¹Ã£â€šâ€œÃ£ÂÂ§
+[01:05.50]Ã§ÂÂ°Ã¨â€°Â²Ã£ÂÂ®Ã¦ÂµÂ·Ã£â€šâ€™Ã£Ââ€œÃ£ÂË†Ã£ÂÂ¦Ã¦Â¹Â¾Ã£ÂÂ®Ã¥Ââ€˜Ã£Ââ€œÃ£Ââ€ Ã£ÂÂ¸
+[01:11.00]Ã¦Â½Â®Ã£ÂÅ’Ã£â€šâ€žÃ£Ââ€¢Ã£Ââ€”Ã£Ââ€˜Ã£â€šÅ’Ã£ÂÂ°Ã¥â€¦â€°Ã£â€šâ€™Ã¨Â¦â€¹Ã£ÂÂ¤Ã£Ââ€˜Ã£â€šâ€¹
+[01:16.50]Ã¦Â¡Å¸Ã¦Â©â€¹Ã£ÂÂ®Ã£Æ’Â©Ã£Æ’Â³Ã£â€šÂ¿Ã£Æ’Â³Ã£ÂÂ¯Ã¥Â¤Å“Ã©â‚¬Å¡Ã£Ââ€”Ã§ÂÂ¯Ã£â€šâ€¹
+[01:22.00]Ã¥Â°ÂÃ£Ââ€¢Ã£ÂÂªÃ¥Â¸â€ Ã£ÂÂ¯Ã£ÂÂ©Ã£â€šÅ’Ã£â€šâ€šÃ¥â€¡ÂºÃ£Ââ€ºÃ£ÂÂªÃ£Ââ€žÃ¦â€°â€¹Ã§Â´â„¢
+[01:27.50]Ã¥Â°ÂÃ£Ââ€¢Ã£ÂÂªÃ¦Â³Â¢Ã£ÂÂ¯Ã£ÂÂ©Ã£â€šÅ’Ã£â€šâ€šÃ¨ÂªÂ°Ã£Ââ€¹Ã£ÂÂ®Ã¦Æ’Â³Ã£Ââ€ž
+[01:33.00]Ã£ÂÂ Ã£Ââ€¹Ã£â€šâ€° Ã£ÂÂ¾Ã£ÂÅ¸ Ã£ÂÂ²Ã£ÂÂ¨Ã£ÂÂ¤ Ã£ÂÅ Ã£ÂÂ£Ã£ÂÂ¦ Ã£ÂÂªÃ£ÂÅ’Ã£Ââ„¢Ã£â€šË†
+[01:38.50]Ã§Â´â„¢Ã£ÂÂ®Ã¨Ë†Å¸Ã£â€šË†Ã£â‚¬ÂÃ£Ââ€žÃ£ÂÂ¤Ã£Ââ€¹Ã£ÂÂÃ£Ââ€œÃ£ÂÂ§Ã¤Â¼Å¡Ã£ÂÅ Ã£Ââ€  OK
 ";
 /// The Japanese readings add-on's dictionary in the repo (what the add-on's
 /// release holds), relative to the repo's root.
@@ -861,136 +861,6 @@ fn read_japanese() -> Result<[Pronounced; 2], String> {
 /// Prayer times on, in Kota Jakarta (found by the location), its clock 8
 /// minutes before today's Ashar; `picking`: the place picker with "band"
 /// typed. Returns Jakarta's site and today's Ashar (UTC seconds).
-fn seed_prayer(st: &mut AppState, picking: bool) -> Result<(nova_core::prayer::Site, i64), String> {
-    st.settings.set_addon(PRAYER_TIMES.id, true);
-    st.addons.insert(PRAYER_TIMES.id, AddonStatus::Ready);
-    let list = PlaceList::parse(SAMPLE_PLACES)?;
-    st.prayer.place = list.find("jakarta").cloned();
-    st.prayer.places = Some(std::sync::Arc::new(list));
-    st.prayer.suggested = false;
-    st.prayer.locate = Locate::Found { km: 2.0 };
-    st.prayer.located_at = Some(st.unix);
-    st.prayer.picking = picking;
-    st.prayer.query = if picking { "band".into() } else { String::new() };
-    // The website's "ed" file, as if it had come.
-    let ed = World::parse(nova_core::prayer::world::SAMPLE.into())?;
-    st.prayer.cities = [("ed".to_string(), CityFile::Here(std::sync::Arc::new(ed)))].into();
-    let site = st.prayer_site().ok_or("no site for Kota Jakarta")?;
-    let ashar = nova_core::prayer::day_times(&site, site.local_day(st.unix)).ok_or("no times today")?.ashar;
-    st.prayer.clock_shift = ashar - 8 * 60 - st.unix;
-    st.prayer.handled_until = Some(st.prayer_now());
-    Ok((site, ashar))
-}
-
-/// Prayer times abroad: the place picker with "edin" typed (`picking`), or
-/// the page for Edinburgh, picked by hand, 8 minutes before its Ashar.
-fn seed_prayer_world(st: &mut AppState, picking: bool) -> Result<(), String> {
-    seed_prayer(st, picking)?;
-    if picking {
-        st.prayer.query = "edin".into();
-        return Ok(());
-    }
-    st.prayer.place = match st.prayer.cities.get("ed") {
-        Some(CityFile::Here(w)) => w.place(0),
-        _ => None,
-    };
-    st.settings.prayer.world_place = st.prayer.place.as_ref().and_then(|p| p.world_lines.clone());
-    st.settings.prayer.follow_location = false;
-    let site = st.prayer_site().ok_or("no site for Edinburgh")?;
-    let ashar = nova_core::prayer::day_times(&site, site.local_day(st.unix)).ok_or("no times in Edinburgh today")?.ashar;
-    st.prayer.clock_shift = ashar - 8 * 60 - st.unix;
-    st.prayer.handled_until = Some(st.prayer_now());
-    Ok(())
-}
-
-/// A few places from the add-on's list (as the Windows self-test has them).
-const SAMPLE_PLACES: &str = r#"{"places":[
-    {"id":"jakarta","label":"Kota Jakarta","kind":"kota","prov":"DKI Jakarta","lat":-6.1833,"lng":106.8333,"tz":"Asia/Jakarta"},
-    {"id":"banda-aceh","label":"Kota Banda Aceh","kind":"kota","prov":"Aceh","lat":5.55,"lng":95.3167,"tz":"Asia/Jakarta"},
-    {"id":"bandar-lampung","label":"Kota Bandar Lampung","kind":"kota","prov":"Lampung","lat":-5.4167,"lng":105.2667,"tz":"Asia/Jakarta"},
-    {"id":"kab-bandung","label":"Kab. Bandung","kind":"kab","prov":"Jawa Barat","lat":-7.0167,"lng":107.5333,"tz":"Asia/Jakarta","h0":-2},
-    {"id":"bandung","label":"Kota Bandung","kind":"kota","prov":"Jawa Barat","lat":-6.9,"lng":107.6167,"tz":"Asia/Jakarta","h0":-2},
-    {"id":"kab-bandung-barat","label":"Kab. Bandung Barat","kind":"kab","prov":"Jawa Barat","lat":-6.85,"lng":107.5167,"tz":"Asia/Jakarta","h0":-2},
-    {"id":"makkah","label":"Makkah","kind":"abroad","prov":"Arab Saudi","lat":21.4225,"lng":39.8261,"tz":"Asia/Riyadh","method":"ummalqura"}
-]}"#;
-
-/// The Downloads page's list, newest first, as on Windows (`selftest.rs`):
-/// a YouTube link whose puzzle QuickJS is solving, a film coming in from
-/// PeerTube, a private video that failed and a finished film, moved along by
-/// yt-dlp's lines as the app moves them, so the bar and the island's pill
-/// count the bytes as they do for real. No pictures, so nothing is fetched.
-fn seed_downloads(st: &mut AppState) {
-    use nova_core::downloads::{Jobs, State};
-    use nova_core::ytdlp::{Line, Mode as Get};
-    let unix = st.unix;
-    let info = |title: &str, site: &str| Line::Info { title: title.into(), site: site.into(), thumbnail: None, duration_s: None };
-    let mut jobs = Jobs::default();
-    // Oldest first: each one goes on top of the list.
-    let bunny = jobs.add("https://archive.org/details/BigBuckBunny_124".into(), Get::Video, unix - 25 * 60);
-    jobs.starting(bunny);
-    jobs.apply(bunny, info("Big Buck Bunny", "Internet Archive"));
-    jobs.apply(bunny, Line::Done { path: "/Users/sample/Downloads/Big Buck Bunny.mp4".into() });
-    jobs.set_size(bunny, 332_000_000);
-    let private = jobs.add("https://video.blender.org/w/4e0c1f7a-93b2-4d58-a6e1-2f8b9c3d7a51".into(), Get::Video, unix - 4 * 60);
-    // yt-dlp's private video (`ytdlp::Problem::Private`), in the page's words.
-    if let Some(job) = jobs.list.iter_mut().find(|j| j.id == private) {
-        job.state = State::Failed("This video is private".into());
-    }
-    let film = jobs.add("https://video.blender.org/w/b29290cc-dc51-4a12-bcb2-2aa5fece7605".into(), Get::Video, unix - 50);
-    jobs.starting(film);
-    jobs.apply(film, info("OVERGROWN: a feature film project by Blender Studio", "PeerTube"));
-    jobs.apply(film, Line::Progress { done: 8_600_000, total: Some(23_300_000), speed: Some(2_100_000.0), eta_s: Some(7) });
-    let youtube = jobs.add("https://www.youtube.com/watch?v=aqz-KE-bpKQ".into(), Get::Video, unix - 20);
-    jobs.starting(youtube);
-    jobs.apply(youtube, Line::Solving);
-    st.downloads = jobs;
-}
-
-/// The Health add-on switched on, as its row in Add-ons does.
-fn health_on(st: &mut AppState) {
-    st.settings.set_addon(nova_core::addons::HEALTH.id, true);
-    st.addons.insert(nova_core::addons::HEALTH.id, AddonStatus::Ready);
-}
-
-/// A made-up meeting's live words, as on Windows (`selftest.rs`): three
-/// turns about a launch, in Indonesian and English, and the words that may
-/// still change (grey) at the end of the last. Speaker labels, no names.
-fn live_words() -> nova_core::notes_live::Shown {
-    nova_core::notes_live::Shown {
-        turns: vec![
-            "Speaker 1: Jadi rilisnya hari Jumat, ya? Undangannya sudah dikirim.".into(),
-            "Speaker 2: Oke. I'll send the deck to the team by Thursday.".into(),
-            "Speaker 1: Satu lagi, soal halaman harga,".into(),
-        ],
-        grey: "kita perlu cek".into(),
-    }
-}
-
-/// The Caffeine add-on switched on, its clock at 15:42 on the pictures' day,
-/// bedtime 23:00 and its other choices as they come. `drinks`: 07:30 a Kopi
-/// sachet, 10:15 an Es kopi susu (2 shots, Blend) and 12:00 an Americano (2
-/// shots, Arabica), 400 mg in all; the usual drink is then that Americano,
-/// so last call (about 12:07) is past. Only the add-on's own data
-/// (`store.caffeine`, `settings.caffeine`), so the page draws them however
-/// it lays them out.
-fn seed_caffeine(st: &mut AppState, drinks: bool) {
-    use nova_core::caffeine::{local_minute, Bean, Drink, Kind, Log, Prefs};
-    st.settings.set_addon(nova_core::addons::CAFFEINE.id, true);
-    st.addons.insert(nova_core::addons::CAFFEINE.id, AddonStatus::Ready);
-    set_clock(st, 15, 42);
-    st.settings.caffeine = Prefs { bedtime: 23 * 60, ..Prefs::default() };
-    st.store.caffeine = Log::default();
-    if !drinks {
-        return;
-    }
-    let midnight = local_minute(&st.local) - st.local.minute_of_day() as i64;
-    let day = [(7, 30, Kind::Sachet, 1, None), (10, 15, Kind::KopiSusu, 2, Some(Bean::Blend)), (12, 0, Kind::Americano, 2, Some(Bean::Arabica))];
-    for (hour, minute, kind, amount, bean) in day {
-        let mg = kind.mg(amount, bean.unwrap_or_default());
-        st.store.caffeine.add(Drink { id: 0, at: midnight + hour * 60 + minute, kind, amount, bean, mg, name: String::new() });
-    }
-}
-
 fn base_state(theme: Theme) -> AppState {
     let settings = Settings { theme, sounds: false, show_media_activity: true, lyrics: true, ..Default::default() };
     let mut st = AppState::new(settings, Store::default());
@@ -1020,99 +890,6 @@ fn set_clock(st: &mut AppState, hour: u8, minute: u8) {
 }
 
 /// A later version than this build, with its DMG, for the Update sheet.
-fn fake_release() -> nova_core::update::Release {
-    let mut parts: Vec<u64> = crate::version::VERSION.split('.').filter_map(|p| p.parse().ok()).collect();
-    if let Some(last) = parts.last_mut() {
-        *last += 1;
-    }
-    let version = parts.iter().map(u64::to_string).collect::<Vec<_>>().join(".");
-    let repo = "https://github.com/lucacadalora/oyenza-studio/releases";
-    nova_core::update::Release {
-        date: "2026-10-27".into(),
-        headline: "Updates install themselves on a Mac".into(),
-        notes: format!("{repo}/tag/v{version}"),
-        windows: None,
-        mac: Some(nova_core::update::Download { url: format!("{repo}/download/v{version}/Oyenza-Studio-{version}-mac.dmg"), size: 4_300_000, sha256: "0".repeat(64) }),
-        version,
-    }
-}
-
-/// Oyenza for its scenes, all made up: today's and yesterday's
-/// transactions (today's newest just landed, so it glows), bills due
-/// tomorrow and later; or, signing in, the code to type in oyenza.app.
-pub(crate) fn fake_oyenza(st: &AppState, connecting: bool) -> OyenzaState {
-    let iso = |t: i64| {
-        let (y, m, d) = nova_core::datetime::civil_from_days(t.div_euclid(86_400));
-        let s = t.rem_euclid(86_400);
-        format!("{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z", s / 3600, s % 3600 / 60, s % 60)
-    };
-    let midnight = st.unix - (st.local.hour as i64 * 3600 + st.local.minute as i64 * 60 + st.local.second as i64);
-    let at = |days_ago: i64, h: i64, m: i64| iso(midnight - days_ago * 86_400 + h * 3600 + m * 60);
-    let txn = |id: &str, kind: &str, title: &str, text: &str, wallet: (&str, &str), at: String, auto: bool| Txn {
-        id: id.into(),
-        kind: kind.into(),
-        title: title.into(),
-        amount: 1.0,
-        text: text.into(),
-        category: None,
-        wallet: Some(WalletRef { name: wallet.0.into(), color: wallet.1.into() }),
-        to_wallet: None,
-        at,
-        auto,
-    };
-    let (bca, gopay, ovo) = (("BCA", "#0060AF"), ("GoPay", "#00AED6"), ("OVO", "#4C3494"));
-    let day = |n: i64| st.local.add_days(n).day_key();
-    let today = Day {
-        date: day(0),
-        count: 3,
-        in_sum: 1_250_000.0,
-        out: 63_000.0,
-        in_text: "Rp 1.250.000".into(),
-        out_text: "Rp 63.000".into(),
-        rows: vec![
-            txn("t3", "income", "Gaji Oktober", "Rp 1.250.000", bca, at(0, 9, 38), true),
-            txn("t2", "expense", "Kopi susu", "Rp 25.000", gopay, at(0, 8, 51), false),
-            txn("t1", "expense", "Grab ke kantor", "Rp 38.000", ovo, at(0, 8, 2), false),
-        ],
-    };
-    let yesterday = Day {
-        date: day(-1),
-        count: 2,
-        in_sum: 0.0,
-        out: 390_000.0,
-        in_text: "Rp 0".into(),
-        out_text: "Rp 390.000".into(),
-        rows: vec![txn("y2", "expense", "Makan siang", "Rp 40.000", gopay, at(1, 12, 40), false), txn("y1", "expense", "Listrik PLN", "Rp 350.000", bca, at(1, 10, 2), true)],
-    };
-    let empty = |n: i64| Day { date: day(-n), count: 0, in_sum: 0.0, out: 0.0, in_text: "Rp 0".into(), out_text: "Rp 0".into(), rows: Vec::new() };
-    let days = vec![today, yesterday, empty(2), empty(3), empty(4), empty(5), empty(6)];
-    // Everything was on the page a while ago except today's newest, which just landed.
-    let mut seen = Seen::default();
-    let mut before = days.clone();
-    before[0].rows.remove(0);
-    seen.note(&before, st.now - 120.0);
-    seen.note(&days, st.now - 12.0);
-    let link = if connecting {
-        OyenzaLink::Connecting { code: "KPJX-TMNQ".into(), url: "https://oyenza.app/connect?code=KPJX-TMNQ".into(), until: st.now + 581.0 }
-    } else {
-        OyenzaLink::Connected { account: "a\u{2022}\u{2022}\u{2022}@example.com".into() }
-    };
-    let bill = |kind: &str, name: &str, due: String, text: Option<&str>| Bill { kind: kind.into(), name: name.into(), due, amount: text.map(|_| 1.0), text: text.map(Into::into) };
-    OyenzaState {
-        link,
-        activity: Some(Activity { cursor: "42".into(), today: day(0), days }),
-        seen,
-        bills: vec![
-            bill("subscription", "Spotify", day(1), Some("Rp 54.990")),
-            bill("card", "Kartu Kredit BCA", day(1), None),
-            bill("subscription", "Netflix", day(5), Some("Rp 54.000")),
-        ],
-        bills_today: st.day_key(),
-        updated_unix: Some(st.unix - 8),
-        ..OyenzaState::default()
-    }
-}
-
 fn seed(st: &mut AppState) {
     let unix = st.unix;
     let day_start = st.day_start_unix();
@@ -1132,7 +909,6 @@ fn seed(st: &mut AppState) {
             HealthDay { date: today.add_days(i as i64 + 1 - week.len() as i64).day_key(), steps, distance_m: last.then_some(6140), active_kcal: last.then_some(342) }
         })
         .collect();
-    st.health = Some(HealthSnapshot { goal: 8000, source: HealthSource::AppleHealth, updated_at: unix - 8 * 60, days });
     st.store.focus_sessions.insert(st.day_key(), 2);
 }
 
