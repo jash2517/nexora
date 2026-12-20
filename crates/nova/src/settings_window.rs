@@ -190,7 +190,7 @@ impl Section {
             Section::Prayer => "Prayer times",
             Section::Caffeine => "Caffeine",
             Section::Ai => "AI usage",
-            Section::Oyenza => "Oyenza account",
+            Section::Oyenza => "Account",
             Section::About => "About",
         }
     }
