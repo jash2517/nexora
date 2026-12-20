@@ -41,8 +41,6 @@ pub mod addons;
 // And the AI tab's worker (`studio_usage` does the reading).
 #[path = "../services/usage.rs"]
 pub mod usage;
-#[path = "services/location.rs"]
-pub mod location;
 #[path = "services/login.rs"]
 pub mod login;
 #[path = "services/phonedrop.rs"]
