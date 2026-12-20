@@ -102,7 +102,6 @@ pub enum Shape {
 }
 
 const OYEN_ORANGE: Color = Color::hex(crate::oyen::ORANGE);
-const OYEN_FOLD: Color = Color::hex(crate::oyen::FOLD_ORANGE);
 
 pub const CLASSIC: Look = Look {
     ground: Color::black(1.0),

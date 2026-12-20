@@ -1,4 +1,4 @@
-﻿//! The Mac's side of what the island asks the system for: what plays (from
+//! The Mac's side of what the island asks the system for: what plays (from
 //! macOS's own now playing, or Music and Spotify themselves), lyrics, the add-ons (Japanese readings, and Prayer times'
 //! location and adzan), power, volume, system stats, the System page's
 //! readings, the clipboard, Shelf tiles, Phone drop, full-screen apps,
@@ -50,16 +50,6 @@ pub mod lyrics;
 // So is the add-ons' downloader: the Mac offers every add-on with it.
 #[path = "../services/addons.rs"]
 pub mod addons;
-pub mod cities;
-// And Oyenza sign-in: its key goes through secret.rs above.
-#[path = "../services/oyenza.rs"]
-pub mod oyenza;
-// And the update file's reader, which runs on the add-ons' thread.
-#[path = "../services/update.rs"]
-pub mod update;
-// And the Stocks page's prices from oyenza.trade.
-#[path = "../services/stocks.rs"]
-pub mod stocks;
 // And the AI tab's worker (`studio_usage` does the reading).
 #[path = "../services/usage.rs"]
 pub mod usage;
