@@ -1,4 +1,4 @@
-﻿//! Add-ons page, the "+" at the end of the tab row: features only the people
+//! Add-ons page, the "+" at the end of the tab row: features only the people
 //! who switch them on get (`nova_core::addons`). Most download then; Script
 //! reader, System, Health, Stocks, IELTS and Meeting notes are already in
 //! the app and only show their pages (System's readings, Health's steps and
