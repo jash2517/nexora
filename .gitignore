@@ -16,3 +16,6 @@ website/.astro/
 coverage/
 *.log
 Thumbs.db
+
+target/
+release/
