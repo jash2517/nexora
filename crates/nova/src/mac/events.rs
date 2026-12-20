@@ -1,4 +1,4 @@
-﻿//! Messages from service threads to the UI (main) thread.
+//! Messages from service threads to the UI (main) thread.
 //!
 //! Services hold an [`EventSink`]. `send` pushes onto an mpsc channel and
 //! queues a drain on the main dispatch queue; the main thread then applies
@@ -43,55 +43,10 @@ pub enum AppleMusicStatus {
 #[allow(dead_code)]
 #[derive(Clone, Debug)]
 pub enum LyricsResult {
-    /// `ruby`: each line's pieces with their readings (empty = none needed).
-    /// `wants_ja_readings`: kanji went unread for want of the Japanese
-    /// readings add-on (the Music page offers it).
-    Found { lyrics: Lyrics, source: String, ruby: Vec<Vec<Ruby>>, wants_ja_readings: bool },
+    Found { lyrics: Lyrics, source: String },
     Instrumental,
     NotFound,
     Error(String),
-}
-
-/// What the Oyenza worker reports (`services::oyenza`, shared with Windows).
-#[derive(Clone, Debug)]
-pub enum OyenzaEvent {
-    /// The sign-in saved on this Mac was found at start (no notice).
-    Restored { account: String },
-    /// A sign-in code to show, the oyenza.app address that takes it, and how long it lasts.
-    Connecting { code: String, url: String, expires_in_s: u64 },
-    Connected { account: String },
-    /// Signing in stopped without a key: `expired`, `denied`, `offline` or `other`.
-    ConnectFailed(String),
-    ConnectCancelled,
-    /// Money that just arrived or went out by itself (oldest first).
-    Money { arrived: Vec<Arrival> },
-    /// The last 7 days of transactions, for the Oyenza page (while it's open).
-    Activity(Activity),
-    /// Asked again while the page is open: nothing changed.
-    ActivityChecked,
-    /// Bills due in the next 30 days, and the server's today (YYYY-MM-DD).
-    Bills { today: String, bills: Vec<Bill> },
-    /// The steps the phone sent, for the Health page; None: none to show (off in
-    /// Oyenza on the phone, or a server from before steps).
-    Health(Option<HealthSnapshot>),
-    /// The day for the Today page, from the apps switched on in oyenza.app (asked
-    /// while the page is on screen).
-    Day(agenda::Answer),
-    /// The server has no day for the Today page (a server from before it, or
-    /// switched off there): the page stays as it was before signing in mattered.
-    DayUnavailable,
-    /// Whether the account has Studio Pro (a server from before Pro: no),
-    /// and when it ends, where the server says (`oyenza::ProAnswer`).
-    Pro { pro: bool, until: Option<String> },
-    /// The day couldn't be read just now (offline, a server error).
-    DayFailed,
-    NoteSaved(Vec<Saved>),
-    /// The note wasn't saved; the island puts `text` back and says why (`code`).
-    NoteFailed { text: String, code: String },
-    Undone,
-    UndoFailed(String),
-    /// Signed out: from the menu or Settings, or by the server (disconnected in oyenza.app).
-    Disconnected { by_server: bool },
 }
 
 #[allow(dead_code)]
@@ -104,7 +59,6 @@ pub enum AppEvent {
     MediaArt { track_key: String, art: Option<Image> },
     Lyrics { track_key: String, result: LyricsResult },
     AppleMusic(AppleMusicStatus),
-    Oyenza(OyenzaEvent),
     /// Master volume changed (0..=1). `switched`: the output device changed
     /// (headphones connected, say), not its volume.
     Volume { level: f32, muted: bool, switched: bool },
@@ -131,34 +85,8 @@ pub enum AppEvent {
     Phone(nova_core::phonedrop::Event),
     /// Where an add-on's files stand (`services::addons`).
     Addon { id: &'static str, status: nova_core::addons::Status },
-    /// One of yt-dlp's lines for download `id` (`services::downloader`).
-    Download { id: u64, line: nova_core::ytdlp::Line },
-    /// yt-dlp for download `id` ended (`ok`: it exited with 0).
-    DownloadEnded { id: u64, ok: bool },
-    /// What the update file said (`services::update`).
-    Update(crate::services::update::UpdateEvent),
-    /// Where the Mac is, for Prayer times (`services::location`).
-    Located(crate::services::location::Located),
-    /// One of Prayer times' online city files (`services::cities`).
-    Cities { file: String, got: Result<nova_core::prayer::World, String> },
-    /// The Stocks page's prices, names and years (`services::stocks`).
-    Stocks(crate::services::stocks::StocksEvent),
-    /// The AI tab's readings, typed keys, inference.oyenza.com's link and
-    /// heads-up notices (`services::usage`).
+    /// The AI tab's readings, typed keys, and heads-up notices (`services::usage`).
     Usage(crate::services::usage::UsageEvent),
-    /// Prayer times' adzan played to its end (`services::adzan`).
-    AdzanEnded,
     /// Free-form log line from a service thread.
     Log(String),
-    /// The IELTS worker's answer (`services::ielts`).
-    Ielts(Box<nova_core::ielts::Reply>),
-    /// The meeting being handed over, as it goes (`services::notes`).
-    Notes(Box<nova_core::notes::Reply>),
-    /// The meeting's recording stopped by itself (the longest meeting taken,
-    /// or the disk): why (`services::notes`).
-    NotesStopped(nova_core::notes::CaptureIssue),
-    /// The IELTS coach's voice played a line to its end, or couldn't play on (`services::voice`).
-    VoiceEnded,
-    /// The IELTS coach's microphone stopped by itself, or the person said no to macOS's question (`services::mic`).
-    MicFailed(String),
 }
