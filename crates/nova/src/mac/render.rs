@@ -1056,10 +1056,6 @@ fn render_scene(gfx: &mut Gfx, scene: Scene, theme: Theme, notch: Option<Notch>,
             if p == PageKind::Media {
                 media(&mut st);
             }
-            // Health is an add-on, off by default: on for its own page.
-            if p == PageKind::Health {
-                health_on(&mut st);
-            }
             if p == PageKind::Focus {
                 st.pomodoro.phase = Phase::Focus;
                 st.pomodoro.run = RunState::Running { ends_at: NOW_MONO + 1104.5 };
@@ -1072,12 +1068,9 @@ fn render_scene(gfx: &mut Gfx, scene: Scene, theme: Theme, notch: Option<Notch>,
             Mode::Expanded(PageKind::Settings)
         }
         Scene::TodayDay | Scene::TodayNoApps | Scene::TodayTiles | Scene::TodayOff | Scene::TodayPicked => {
-            use nova_core::agenda::{day_num, sample, Answer, Source};
-            st.oyenza = fake_oyenza(&st, false);
-            let today = st.day_key();
-            let now_min = st.local.hour as i32 * 60 + st.local.minute as i32;
-            // The list starts at today, or at the date clicked ten days on.
-            st.ui.today_pick = (scene == Scene::TodayPicked).then(|| day_num(&today).unwrap_or(0) + 10);
+            st.page = PageKind::Media;
+            Mode::Expanded(PageKind::Media)
+        }
             st.ui.today_jump = st.ui.today_pick.is_some();
             st.ui.today_drawn = st.now;
             st.page = PageKind::Media;
