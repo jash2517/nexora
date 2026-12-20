@@ -1,6 +1,0 @@
-<Solution>
-  <Project Path="Nexora.Core.Tests/Nexora.Core.Tests.csproj" />
-  <Project Path="Nexora.Core/Nexora.Core.csproj" />
-  <Project Path="Nexora.Desktop/Nexora.Desktop.csproj" />
-  <Project Path="Nexora.Windows.Tests/Nexora.Windows.Tests.csproj" />
-</Solution>
