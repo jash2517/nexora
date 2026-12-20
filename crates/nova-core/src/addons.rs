@@ -1,4 +1,4 @@
-﻿//! Add-ons: features that download only for the people who switch them on.
+//! Add-ons: features that download only for the people who switch them on.
 //!
 //! An add-on's code is part of the app and stays asleep while it is off. The
 //! switch downloads the add-on's files (data and sounds) from a pre-release
@@ -380,7 +380,7 @@ pub const MEETING_NOTES: Addon = Addon {
 };
 
 /// Every add-on, in the order the Add-ons page lists them.
-pub const ALL: [&Addon; 3] = [&SCRIPT_READER, &SYSTEM, &AI_USAGE];
+pub const ALL: [&Addon; 2] = [&SYSTEM, &AI_USAGE];
 
 /// Add-ons taken down for now. Their code stays in the app, asleep: one
 /// isn't on the Add-ons page and never counts as switched on

@@ -1,4 +1,4 @@
-﻿//! Expanded-island pages. Each page module exposes:
+//! Expanded-island pages. Each page module exposes:
 //!
 //! ```ignore
 //! pub fn height(st: &AppState) -> f32;                        // content height (DIPs)
@@ -262,7 +262,7 @@ fn row(st: &AppState, open: Option<PageKind>) -> Vec<PageKind> {
     PageKind::ALL
         .into_iter()
         .filter(|&p| match p {
-            PageKind::Today | PageKind::Oyenza => false,
+            PageKind::Today | PageKind::Oyenza | PageKind::Script => false,
             PageKind::Health => st.health_on(),
             PageKind::Ielts => st.ielts_on(),
             PageKind::Notes => st.notes_on(),
