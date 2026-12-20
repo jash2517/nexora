@@ -49,16 +49,12 @@ pub mod login;
 pub mod phonedrop;
 #[path = "services/power.rs"]
 pub mod power;
-#[path = "services/recorder.rs"]
-pub mod recorder;
 #[path = "services/sysmon.rs"]
 pub mod sysmon;
 #[path = "services/sysstats.rs"]
 pub mod sysstats;
 #[path = "services/thumbs.rs"]
 pub mod thumbs;
-#[path = "services/voice.rs"]
-pub mod voice;
 
 use objc2_app_kit::{NSColor, NSColorSpace, NSSound, NSWorkspace};
 use objc2_foundation::{NSArray, NSFileManager, NSString, NSURL};
