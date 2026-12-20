@@ -825,9 +825,9 @@ fn number(s: &str) -> f64 {
 
 /// The bytes inside osascript's Â«data XXXX0123â€¦Â» (4-letter type, then hex).
 fn hex_data(out: &str) -> Option<Vec<u8>> {
-    let start = out.find("Â«data ")? + "Â«data ".len();
+    let start = out.find("\u{00AB}data ")? + "\u{00AB}data ".len();
     let rest = &out[start..];
-    let end = rest.find('Â»')?;
+    let end = rest.find('\u{00BB}')?;
     let hex = rest[..end].get(4..)?;
     (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok()).collect()
 }
