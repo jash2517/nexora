@@ -5909,15 +5909,3 @@ impl Smoke {
         let _ = std::fs::write(self.dir.join("report.json"), out);
     }
 }
-
-// The Downloads page's commands and yt-dlp's reports.
-#[path = "app_downloads.rs"]
-mod downloads;
-
-// The IELTS coach's page, worker, microphone and voice.
-#[path = "app_ielts.rs"]
-mod ielts;
-
-// Meeting notes: the recording and the handing over.
-#[path = "app_notes.rs"]
-mod notes;
