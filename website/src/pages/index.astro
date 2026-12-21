@@ -7,9 +7,8 @@ import FaqSection from '../components/FaqSection.astro';
 import '../styles/global.css';
 
 const repoUrl = 'https://github.com/jash2517/nexora';
-const setupDownloadUrl = `${repoUrl}/releases/latest/download/Nexora-Setup-x64.exe`;
-const portableDownloadUrl = `${repoUrl}/releases/latest/download/Nexora-Portable-x64.zip`;
-const checksumsUrl = `${repoUrl}/releases/latest/download/SHA256SUMS.txt`;
+const windowsDownloadUrl = `${repoUrl}/releases/latest/download/Nexora.exe`;
+const macosDownloadUrl = `${repoUrl}/releases/latest/download/nexora-macos.zip`;
 const releasesUrl = `${repoUrl}/releases`;
 const licenseUrl = `${repoUrl}/blob/main/LICENSE`;
 const privacyUrl = `${repoUrl}/blob/main/docs/nexora/PRIVACY.md`;
@@ -20,10 +19,10 @@ const privacyUrl = `${repoUrl}/blob/main/docs/nexora/PRIVACY.md`;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Nexora — Native Dynamic Island for Windows 10 &amp; 11</title>
+    <title>Nexora — One weightless island for your entire desktop.</title>
     <meta
       name="description"
-      content="Free, open-source native Dynamic Island for Windows 10 & 11 built in C# & WPF. Live media controls, Core Audio volume, system stats, quick notes, and optional BYOK or Local Llama AI with zero telemetry."
+      content="One weightless island for your entire desktop. A fast, open-source Dynamic Island built in Rust for Windows 10/11 and macOS."
     />
     <link rel="icon" type="image/png" href="/nexora-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -83,34 +82,34 @@ const privacyUrl = `${repoUrl}/blob/main/docs/nexora/PRIVACY.md`;
       <section class="hero-section">
         <div class="container hero-grid">
           <div>
-            <span class="eyebrow">/ BUILT FOR WINDOWS 10 &amp; 11</span>
-            <h1 class="display-title">A little island.<br />A lot of<br />possibility.</h1>
+            <span class="eyebrow">/ BUILT IN RUST FOR WINDOWS &amp; MACOS</span>
+            <h1 class="display-title">One weightless<br />island for your<br />entire desktop.</h1>
             <p class="body-copy">
-              Your music, system stats, quick notes and AI. Right at the top of your screen.
+              Music, shelf, tasks, focus, system stats, and AI usage. Zero idle cost, right at the top of your screen.
             </p>
 
             <div class="cta-row">
-              <a href={setupDownloadUrl} class="btn-iris" data-download-trigger>
+              <a href={windowsDownloadUrl} class="btn-iris" data-download-trigger>
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M3 5.5L10.5 4.4V11.3H3V5.5ZM11.5 4.2L21 2.8V11.3H11.5V4.2ZM3 12.3H10.5V19.6L3 18.5V12.3ZM11.5 12.3H21V21.2L11.5 19.8V12.3Z" />
                 </svg>
                 <span>Download for Windows</span>
               </a>
 
-              <a href={portableDownloadUrl} class="btn-ghost" data-download-trigger>
-                <span>Portable ZIP</span>
+              <a href={macosDownloadUrl} class="btn-ghost" data-download-trigger>
+                <span>Download for macOS</span>
                 <span aria-hidden="true">↗</span>
               </a>
             </div>
 
             <div class="meta-caption">
-              <span>Setup ~55 MB (no admin)</span>
+              <span>Nexora v2.0.0</span>
               <span>·</span>
-              <span>Portable ~77 MB (zero install)</span>
+              <span>Windows &amp; macOS</span>
+              <span>·</span>
+              <span>Built in Rust</span>
               <span>·</span>
               <span>MIT Open Source</span>
-              <span>·</span>
-              <a href={checksumsUrl} target="_blank" rel="noopener noreferrer" class="meta-link">SHA256SUMS.txt</a>
             </div>
           </div>
 
@@ -140,15 +139,15 @@ const privacyUrl = `${repoUrl}/blob/main/docs/nexora/PRIVACY.md`;
           <h2 class="closing-headline">Make the top of your screen yours.</h2>
 
           <div class="cta-row">
-            <a href={setupDownloadUrl} class="btn-iris" data-download-trigger>
+            <a href={windowsDownloadUrl} class="btn-iris" data-download-trigger>
               <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M3 5.5L10.5 4.4V11.3H3V5.5ZM11.5 4.2L21 2.8V11.3H11.5V4.2ZM3 12.3H10.5V19.6L3 18.5V12.3ZM11.5 12.3H21V21.2L11.5 19.8V12.3Z" />
               </svg>
               <span>Download for Windows</span>
             </a>
 
-            <a href={portableDownloadUrl} class="btn-ghost" data-download-trigger>
-              <span>Portable ZIP</span>
+            <a href={macosDownloadUrl} class="btn-ghost" data-download-trigger>
+              <span>Download for macOS</span>
               <span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -162,10 +161,10 @@ const privacyUrl = `${repoUrl}/blob/main/docs/nexora/PRIVACY.md`;
 
           <div id="install-help-panel" class="install-help-panel" hidden>
             <div>
-              <strong>First-run Windows SmartScreen notice:</strong> Nexora v1.0.0 is an unsigned open-source community release. If Windows shows <em>"Windows protected your PC"</em>, click <strong>More info</strong> → <strong>Run anyway</strong>, or verify the SHA-256 hash against <a href={checksumsUrl} target="_blank" rel="noopener noreferrer" class="meta-link">SHA256SUMS.txt</a> first:
+              <strong>First-run Windows SmartScreen notice:</strong> Nexora v2.0.0 is an unsigned open-source community release. If Windows shows <em>"Windows protected your PC"</em>, click <strong>More info</strong> → <strong>Run anyway</strong>, or check the <a href={releasesUrl} target="_blank" rel="noopener noreferrer" class="meta-link">v2.0.0 release page</a>:
             </div>
             <div class="hash-row">
-              <code id="sha-verify-cmd">Get-FileHash .\Nexora-Setup-x64.exe -Algorithm SHA256</code>
+              <code id="sha-verify-cmd">Get-FileHash .\Nexora.exe -Algorithm SHA256</code>
               <button id="copy-sha-btn" type="button" class="copy-cmd-btn">Copy</button>
             </div>
           </div>
