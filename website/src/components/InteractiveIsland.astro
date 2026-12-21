@@ -48,6 +48,7 @@
               <input id="demo-seek-bar" class="island-range" type="range" min="0" max="243" value="78" aria-label="Playback position" />
               <span id="demo-duration" class="seek-time">4:03</span>
             </div>
+            <div id="demo-live-lyric" class="live-lyric" style="margin-top:8px;font-size:12px;color:#a78bfa;text-align:center;min-height:18px;opacity:0.95;">♪ Waiting in a car, waiting for a ride in the dark</div>
           </div>
 
           <!-- Page 2: Volume -->
@@ -146,20 +147,20 @@
       <span class="eyebrow">/ FOCUS WITHOUT FRICTION</span>
       <h2 class="section-title">Stay in<br />your flow.</h2>
       <p class="body-copy">
-        Control playback, check system stats, capture quick notes and ask your own AI — all from one fluid island.
+        Control music with live lyrics, drop files to your phone, check system stats, and track your 5 AI plans — all from one weightless island.
       </p>
 
       <div class="optional-drawer">
         <button id="toggle-optional-list" type="button" class="btn-ghost" aria-expanded="false">
-          <span id="optional-toggle-label">Explore all 13 capabilities + Settings</span>
+          <span id="optional-toggle-label">Explore all 7 capabilities + Settings</span>
           <span aria-hidden="true">↗</span>
         </button>
         <div id="optional-capabilities-panel" class="optional-panel" hidden>
           <p class="optional-copy">
-            <strong>5 defaults enabled out of the box:</strong> Media (SMTC), Volume (Core Audio), System Stats, Quick Notes, and AI Assistant.
+            <strong>Core Tabs:</strong> Music &amp; Synced Lyrics, Shelf + PhoneDrop, Tasks, Focus (Pomodoro), and Notifications.
           </p>
           <p class="optional-copy">
-            <strong>8 optional modules in Settings (disabled uses zero RAM/CPU):</strong> Screen Color Picker, File Tray + QR LAN Share, Smart Clipboard Manager, Pomodoro Focus Timer, Tasks & Reminders, Habits & Water, plus opt-in Developer Mode (AI Usage Monitor & Mini Dev Dashboard).
+            <strong>Add-ons &amp; Settings (zero idle cost):</strong> System Telemetry (CPU, GPU, Memory, Drives, Network, Battery) and AI Usage (Codex, Claude Code, Gemini CLI, Antigravity, GitHub Copilot), plus 5 Themes &amp; 5 Idle Looks.
           </p>
         </div>
       </div>
@@ -699,11 +700,49 @@
     }
     if (playIcon) playIcon.style.display = isPlaying ? 'none' : 'block';
     if (pauseIcon) pauseIcon.style.display = isPlaying ? 'block' : 'none';
+    const lyricEl = document.getElementById('demo-live-lyric');
+    if (lyricEl) {
+      const lines = [
+        '♪ Waiting in a car, waiting for a ride in the dark',
+        '♪ The night city grows, neon lights begin to spark',
+        '♪ Look at the skyline, everything is crystal clear',
+        '♪ In the midnight city, we disappear',
+      ];
+      lyricEl.textContent = lines[Math.floor(elapsed / 6) % lines.length];
+    }
     emitMediaSync();
+  }
+
+  let audioCtx: AudioContext | null = null;
+  let audioTimer: number | null = null;
+  const synthNotes = [261.63, 329.63, 392.0, 493.88, 392.0, 329.63];
+  let synthStep = 0;
+  function syncAudio() {
+    if (isPlaying && !audioTimer) {
+      if (!audioCtx && typeof AudioContext !== 'undefined') audioCtx = new AudioContext();
+      if (audioCtx?.state === 'suspended') audioCtx.resume();
+      audioTimer = window.setInterval(() => {
+        if (!audioCtx || !isPlaying) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = synthNotes[synthStep++ % synthNotes.length];
+        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.46);
+      }, 500);
+    } else if (!isPlaying && audioTimer) {
+      clearInterval(audioTimer);
+      audioTimer = null;
+    }
   }
 
   document.getElementById('demo-play-pause')?.addEventListener('click', () => {
     isPlaying = !isPlaying;
+    syncAudio();
     renderMedia();
   });
 
