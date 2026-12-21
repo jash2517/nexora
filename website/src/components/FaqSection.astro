@@ -1,61 +1,59 @@
 <section id="faq" class="band">
-  <div class="container two-col faq-grid">
-    <!-- Left Column -->
-    <div class="faq-intro reveal">
+  <div class="container two-col two-col--faq">
+    <div class="reveal">
       <span class="eyebrow">/ FAQ</span>
       <h2 class="section-title">Common<br />Questions.</h2>
-      <p class="body-copy">Everything you need to know about Nexora.</p>
+      <p class="body-copy">Everything you need to know about Nexora v2.0.0.</p>
     </div>
 
-    <!-- Right Column: Hairline Accordion Rows -->
-    <div class="faq-list reveal" style="transition-delay: 80ms;">
+    <div class="faq-list reveal" style="transition-delay: 90ms;">
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
           <span>Is Nexora free and open source?</span>
           <span class="faq-plus" aria-hidden="true">+</span>
         </button>
-        <div class="faq-answer" hidden>
-          Yes. Nexora is 100% free and MIT open source. Every feature — Media, Volume, System Stats, Quick Notes, Color Picker, QR LAN Share, Clipboard, Pomodoro, Tasks, Habits, AI Assistant, and Themes — is included with zero paywalls or subscriptions.
+        <div class="faq-answer">
+          Yes. Nexora is MIT-licensed, completely free, and open source on GitHub with zero telemetry or accounts.
         </div>
       </div>
 
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
-          <span>Do I need an account or cloud subscription?</span>
+          <span>What changed in Nexora 2.0.0?</span>
           <span class="faq-plus" aria-hidden="true">+</span>
         </button>
-        <div class="faq-answer" hidden>
-          No. Nexora is local-first with zero accounts, zero analytics, and zero background network calls by default. All settings, notes, and tasks live strictly on your Windows machine in <code>%APPDATA%\Nexora</code>.
+        <div class="faq-answer">
+          Nexora 2.0.0 is a ground-up Rust rewrite for both Windows 10/11 and macOS. Nothing runs at rest unless you turn it on or open its tab, keeping CPU, memory, and download size minimal.
         </div>
       </div>
 
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
-          <span>Can I use my own AI key or Local Llama?</span>
+          <span>Which AI services are supported?</span>
           <span class="faq-plus" aria-hidden="true">+</span>
         </button>
-        <div class="faq-answer" hidden>
-          Yes. AI Assistant starts disconnected and lets you pick <strong>BYOK Cloud</strong> (Groq defaulting to <code>llama-3.3-70b-versatile</code> or Gemini, stored in encrypted Windows DPAPI Vault) or <strong>Local Llama</strong> via Ollama (<code>llama3.3:70b</code> on loopback <code>127.0.0.1:11434</code>).
+        <div class="faq-answer">
+          Nexora 2.0.0 tracks usage, plans, and reset timers locally for <strong>Codex</strong>, <strong>Claude Code</strong>, <strong>Gemini CLI</strong>, <strong>Antigravity</strong>, and <strong>GitHub Copilot</strong>.
         </div>
       </div>
 
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
-          <span>Does it support Windows 10 &amp; 11 Portable?</span>
+          <span>Does it support both Windows and macOS?</span>
           <span class="faq-plus" aria-hidden="true">+</span>
         </button>
-        <div class="faq-answer" hidden>
-          Yes. Nexora v2.0.0 is a native Rust binary for Windows 10/11 (<code>Nexora.exe</code>) and macOS (<code>nexora-macos.zip</code>) with zero external runtime dependencies.
+        <div class="faq-answer">
+          Yes. Nexora 2.0.0 ships native Rust builds for Windows 10/11 (<code>Nexora.exe</code>) and macOS (<code>nexora-macos.zip</code>) with zero external runtime dependencies.
         </div>
       </div>
 
       <div class="faq-item">
         <button class="faq-trigger" type="button" aria-expanded="false">
-          <span>What if the island covers Chrome or Edge browser tabs?</span>
+          <span>What themes and idle looks are included?</span>
           <span class="faq-plus" aria-hidden="true">+</span>
         </button>
-        <div class="faq-answer" hidden>
-          Open Nexora Settings and turn on the optional <strong>Hide When Browsing Tabs</strong> toggle (off by default). Nexora will automatically step out of the way whenever Chrome, Edge, Brave, or Firefox is focused.
+        <div class="faq-answer">
+          You can switch between 5 themes (<strong>Classic</strong>, <strong>Nova</strong>, <strong>Glass</strong>, <strong>Pill</strong>, <strong>Diorama</strong>) and 5 idle looks (<strong>Clock</strong>, <strong>Eyes</strong>, <strong>Minimal</strong>, <strong>Hidden</strong>, <strong>Status</strong>).
         </div>
       </div>
     </div>
@@ -63,85 +61,81 @@
 </section>
 
 <style>
-  .faq-grid {
+  .two-col--faq {
     align-items: start;
   }
 
   .faq-list {
-    width: 100%;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .faq-item {
-    border-top: 1px solid var(--color-hairline);
-  }
-
-  .faq-item:last-child {
-    border-bottom: 1px solid var(--color-hairline);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
 
   .faq-trigger {
     width: 100%;
-    background: transparent;
-    border: none;
     padding: 20px 0;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    text-align: left;
+    background: transparent;
+    border: 0;
     color: var(--color-bone-white);
     font-size: 16px;
-    font-weight: 400;
-    transition: color 0.16s ease;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: color 0.18s ease;
   }
 
   .faq-trigger:hover {
-    color: var(--color-saffron-spark);
+    color: #ffffff;
   }
 
   .faq-plus {
-    font-size: 22px;
-    font-weight: 200;
+    font-size: 20px;
+    font-weight: 300;
     color: var(--color-silver-mist);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease;
     line-height: 1;
-    transition: transform 0.2s ease, color 0.16s ease;
   }
 
-  .faq-trigger[aria-expanded='true'] .faq-plus {
+  .faq-item.is-open .faq-plus {
     transform: rotate(45deg);
-    color: var(--color-electric-iris);
+    color: var(--theme-accent);
   }
 
   .faq-answer {
-    padding: 0 28px 20px 0;
-    font-size: 15px;
-    font-weight: 200;
+    display: none;
+    padding: 0 0 20px;
+    font-size: 14px;
+    line-height: 1.7;
     color: var(--color-silver-mist);
-    line-height: 1.6;
+    max-width: 56ch;
   }
 
-  .faq-answer strong {
-    color: var(--color-bone-white);
-    font-weight: 600;
+  .faq-item.is-open .faq-answer {
+    display: block;
   }
 
   .faq-answer code {
-    font-size: 13px;
-    color: var(--color-bone-white);
     background: rgba(255, 255, 255, 0.08);
     padding: 2px 6px;
     border-radius: 5px;
+    font-size: 12.5px;
+    color: var(--color-bone-white);
   }
 </style>
 
 <script>
-  document.querySelectorAll<HTMLButtonElement>('.faq-trigger').forEach((trigger) => {
-    trigger.addEventListener('click', () => {
-      const answer = trigger.nextElementSibling as HTMLElement | null;
-      if (!answer) return;
-      const expanded = trigger.getAttribute('aria-expanded') === 'true';
-      trigger.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-      answer.hidden = expanded;
+  document.querySelectorAll('.faq-item').forEach((item) => {
+    const btn = item.querySelector('.faq-trigger');
+    btn?.addEventListener('click', () => {
+      const open = item.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   });
 </script>

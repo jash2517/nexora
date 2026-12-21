@@ -51,88 +51,108 @@
             <div id="demo-live-lyric" class="live-lyric" style="margin-top:8px;font-size:12px;color:#a78bfa;text-align:center;min-height:18px;opacity:0.95;">♪ Waiting in a car, waiting for a ride in the dark</div>
           </div>
 
-          <!-- Page 2: Volume -->
-          <div class="island-page" data-page="volume" hidden>
+          <!-- Page 2: Shelf -->
+          <div class="island-page" data-page="shelf" hidden>
             <div class="vol-header">
               <div>
-                <div class="vol-device">Speakers (Realtek High Definition Audio)</div>
-                <div class="vol-sub">Shared Windows Core Audio Lease</div>
+                <div class="vol-device">Shelf &amp; PhoneDrop</div>
+                <div class="vol-sub">Drag files here or scan QR to send to your phone</div>
               </div>
-              <div id="demo-vol-pct" class="vol-readout">68%</div>
+              <div class="vol-readout">2 files</div>
             </div>
             <div class="vol-slider-row">
-              <button id="demo-mute-btn" type="button" class="mini-pill-btn" aria-label="Toggle Mute">Mute</button>
-              <input id="demo-vol-slider" class="island-range" type="range" min="0" max="100" value="68" aria-label="Output Volume" />
+              <span class="mini-pill-btn">design-spec.pdf</span>
+              <span class="mini-pill-btn">Nexora-v2.png</span>
             </div>
           </div>
 
-          <!-- Page 3: System Stats -->
+          <!-- Page 3: Tasks -->
+          <div class="island-page" data-page="tasks" hidden>
+            <div class="notes-top">
+              <span class="notes-hint">Local Tasks · Saved on device</span>
+              <span class="notes-status">2 / 3 done</span>
+            </div>
+            <div class="ai-body" style="display:flex;flex-direction:column;gap:6px;">
+              <div>✓ Ship Nexora v2.0.0 for Windows &amp; macOS</div>
+              <div>✓ Sync live lyrics in Music tab</div>
+              <div style="opacity:0.75;">○ Review pull request checks</div>
+            </div>
+          </div>
+
+          <!-- Page 4: Focus -->
+          <div class="island-page" data-page="focus" hidden>
+            <div class="vol-header">
+              <div>
+                <div class="vol-device">Focus Session</div>
+                <div class="vol-sub">Pomodoro · 25 min work / 5 min break</div>
+              </div>
+              <div class="vol-readout">24:18</div>
+            </div>
+            <div class="stat-track" style="margin-top:10px;"><div class="stat-fill" style="width:28%"></div></div>
+          </div>
+
+          <!-- Page 5: System -->
           <div class="island-page" data-page="stats" hidden>
             <div class="stats-grid">
               <div class="stat-cell">
                 <span class="stat-label">CPU</span>
-                <span id="demo-cpu-val" class="stat-value">14%</span>
-                <div class="stat-track"><div id="demo-cpu-bar" class="stat-fill" style="width:14%"></div></div>
+                <span id="demo-cpu-val" class="stat-value">4%</span>
+                <div class="stat-track"><div id="demo-cpu-bar" class="stat-fill" style="width:4%"></div></div>
+              </div>
+              <div class="stat-cell">
+                <span class="stat-label">GPU</span>
+                <span class="stat-value">1%</span>
+                <div class="stat-track"><div class="stat-fill" style="width:1%"></div></div>
               </div>
               <div class="stat-cell">
                 <span class="stat-label">MEMORY</span>
-                <span class="stat-value">7.4 / 16 GB</span>
-                <div class="stat-track"><div class="stat-fill" style="width:46%"></div></div>
+                <span class="stat-value">61%</span>
+                <div class="stat-track"><div class="stat-fill" style="width:61%"></div></div>
               </div>
               <div class="stat-cell">
                 <span class="stat-label">BATTERY</span>
-                <span class="stat-value">88% AC</span>
-                <div class="stat-track"><div class="stat-fill" style="width:88%"></div></div>
-              </div>
-              <div class="stat-cell">
-                <span class="stat-label">NET</span>
-                <span id="demo-net-val" class="stat-value">1.2 MB/s</span>
-                <div class="stat-track"><div class="stat-fill" style="width:28%"></div></div>
+                <span class="stat-value">100%</span>
+                <div class="stat-track"><div class="stat-fill" style="width:100%"></div></div>
               </div>
             </div>
           </div>
 
-          <!-- Page 4: Quick Notes -->
-          <div class="island-page" data-page="note" hidden>
-            <div class="notes-top">
-              <span class="notes-hint">500 ms debounced local scratchpad</span>
-              <span id="demo-note-status" class="notes-status">Saved locally</span>
-            </div>
-            <textarea id="demo-note-input" class="notes-editor" rows="3" placeholder="Type a quick note right here inside the island..." aria-label="Quick Notes editor"></textarea>
-          </div>
-
-          <!-- Page 5: Nexora AI -->
+          <!-- Page 6: AI Usage -->
           <div class="island-page" data-page="assistant" hidden>
             <div class="ai-top">
-              <span id="demo-ai-badge" class="ai-badge">Disconnected · Zero background traffic</span>
-              <div class="ai-mode-switch">
-                <button type="button" class="ai-chip is-selected" data-ai-mode="off">Off</button>
-                <button type="button" class="ai-chip" data-ai-mode="groq">BYOK Groq</button>
-                <button type="button" class="ai-chip" data-ai-mode="ollama">Local Llama</button>
-              </div>
+              <span id="demo-ai-badge" class="ai-badge">5 Local AI Services · Zero cloud sync</span>
             </div>
-            <div id="demo-ai-output" class="ai-body">Configure BYOK (Groq / Gemini) in Windows DPAPI Vault or connect Local Llama (llama3.3:70b).</div>
+            <div id="demo-ai-output" class="ai-body" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+              <span class="mini-pill-btn">Codex · Plus</span>
+              <span class="mini-pill-btn">Claude Code</span>
+              <span class="mini-pill-btn">Gemini CLI</span>
+              <span class="mini-pill-btn">Antigravity</span>
+              <span class="mini-pill-btn">GitHub Copilot</span>
+            </div>
           </div>
         </div>
 
         <!-- Fixed Footer Dock -->
         <div class="island-footer">
           <button id="demo-nav-prev" type="button" class="dock-arrow" aria-label="Previous module">‹</button>
-          <div class="dock-icons" role="tablist" aria-label="Default Nexora modules">
-            <button type="button" class="dock-btn is-selected" data-tab="media" title="Media Player" aria-label="Media Player" aria-selected="true">
+          <div class="dock-icons" role="tablist" aria-label="Nexora v2.0.0 modules">
+            <button type="button" class="dock-btn is-selected" data-tab="media" title="Music" aria-label="Music" aria-selected="true">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             </button>
-            <button type="button" class="dock-btn" data-tab="volume" title="Volume Control" aria-label="Volume Control" aria-selected="false">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            <button type="button" class="dock-btn" data-tab="shelf" title="Shelf" aria-label="Shelf" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             </button>
-            <button type="button" class="dock-btn" data-tab="stats" title="System Stats" aria-label="System Stats" aria-selected="false">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <button type="button" class="dock-btn" data-tab="tasks" title="Tasks" aria-label="Tasks" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
             </button>
-            <button type="button" class="dock-btn" data-tab="note" title="Quick Notes" aria-label="Quick Notes" aria-selected="false">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <button type="button" class="dock-btn" data-tab="focus" title="Focus" aria-label="Focus" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
             </button>
-            <button type="button" class="dock-btn" data-tab="assistant" title="Nexora AI Assistant" aria-label="Nexora AI Assistant" aria-selected="false">
+            <button type="button" class="dock-btn" data-tab="assistant" title="AI Usage" aria-label="AI Usage" aria-selected="false">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>
+            </button>
+            <button type="button" class="dock-btn" data-tab="stats" title="System" aria-label="System" aria-selected="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
             </button>
           </div>
           <button id="demo-nav-next" type="button" class="dock-arrow" aria-label="Next module">›</button>
@@ -615,13 +635,14 @@
 
 <script>
   const titles: Record<string, string> = {
-    media: 'Media',
-    volume: 'Volume',
-    stats: 'System Stats',
-    note: 'Quick Notes',
-    assistant: 'Nexora AI'
+    media: 'Music',
+    shelf: 'Shelf',
+    tasks: 'Tasks',
+    focus: 'Focus',
+    assistant: 'AI Usage',
+    stats: 'System'
   };
-  const order = ['media', 'volume', 'stats', 'note', 'assistant'];
+  const order = ['media', 'shelf', 'tasks', 'focus', 'assistant', 'stats'];
   const tracks = [
     { title: 'Midnight City', artist: 'M83', duration: 243, bg: 'linear-gradient(145deg, #2d1457 0%, #7c3aed 48%, #f59e0b 100%)' },
     { title: 'Ambient Horizon', artist: 'Nexora Sound', duration: 194, bg: 'linear-gradient(145deg, #064e3b 0%, #10b981 55%, #38bdf8 100%)' },
@@ -727,7 +748,7 @@
         const gain = audioCtx.createGain();
         osc.type = 'triangle';
         osc.frequency.value = synthNotes[synthStep++ % synthNotes.length];
-        gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.45);
         osc.connect(gain);
         gain.connect(audioCtx.destination);
@@ -768,6 +789,7 @@
 
   window.addEventListener('nexora:pill-toggle-play', () => {
     isPlaying = !isPlaying;
+    syncAudio();
     renderMedia();
   });
 
@@ -784,6 +806,7 @@
       elapsed = 0;
       isPlaying = true;
     }
+    syncAudio();
     renderMedia();
   });
 
