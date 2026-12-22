@@ -13,7 +13,8 @@
 ## Preview
 
 <div align="center">
-  <img src="website/public/nexora-logo.png" alt="Nexora Logo" width="140" />
+ <img width="140" alt="nexora_logo" src="https://github.com/user-attachments/assets/1df56509-aa2f-4dac-90df-7c2d75ace136" />
+
   <p>
     <a href="https://nexora-delta-ebon.vercel.app/" target="_blank"><strong>🌐 View Live Deployment: https://nexora-delta-ebon.vercel.app/</strong></a>
   </p>
@@ -25,7 +26,7 @@
 
 ### 🎬 Product Demo Video
 
-https://github.com/user-attachments/assets/5524d94c-90c4-425e-84a0-7990b57738d6
+https://github.com/user-attachments/assets/5a3d5b6d-dfb4-48b0-a5f0-c92d34dee2d1
 
 > *Watch how live media updates, tab switching, system telemetry, and theme customization work in real time.*
 
@@ -33,13 +34,15 @@ https://github.com/user-attachments/assets/5524d94c-90c4-425e-84a0-7990b57738d6
 <summary><strong>📹 Individual Feature Clips (Overview, Live Lyrics &amp; Full Walkthrough)</strong></summary>
 
 1. **Overview (`nexora_demo.mp4`)**  
-   <!-- Paste GitHub asset URL for nexora_demo.mp4 here -->
-
+https://github.com/user-attachments/assets/5a3d5b6d-dfb4-48b0-a5f0-c92d34dee2d1
+   
 2. **Live Lyrics (`nexora_lyrics.mp4`)**  
-   <!-- Paste GitHub asset URL for nexora_lyrics.mp4 here -->
+https://github.com/user-attachments/assets/dbdc4913-8fea-49ff-84f5-3582e74fa2cd
+   
+4. **Full Features (`nexora_features.mp4`)**  
+https://github.com/user-attachments/assets/25168131-5f15-487f-bb1d-11946c026cbc
 
-3. **Full Features (`nexora_features.mp4`)**  
-   <!-- Paste GitHub asset URL for nexora_features.mp4 here -->
+
 
 </details>
 
@@ -154,3 +157,6 @@ flowchart TD
 - **Author:** [Jash](https://github.com/jash2517)
 - **Project:** Nexora
 - **License:** MIT
+
+<img width="1920" height="1080" alt="nexora_logo" src="https://github.com/user-attachments/assets/088b9408-fff4-44d9-9655-bb9470bcbb9e" />
+
