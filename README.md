@@ -13,7 +13,7 @@
 ## Preview
 
 <div align="center">
- <img width="140" alt="nexora_logo" src="https://github.com/user-attachments/assets/1df56509-aa2f-4dac-90df-7c2d75ace136" />
+  <img src="website/public/nexora-logo.png" alt="Nexora Logo" width="140" /> 
 
   <p>
     <a href="https://nexora-delta-ebon.vercel.app/" target="_blank"><strong>🌐 View Live Deployment: https://nexora-delta-ebon.vercel.app/</strong></a>
