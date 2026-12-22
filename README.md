@@ -29,6 +29,20 @@ https://github.com/user-attachments/assets/5524d94c-90c4-425e-84a0-7990b57738d6
 
 > *Watch how live media updates, tab switching, system telemetry, and theme customization work in real time.*
 
+<details>
+<summary><strong>📹 Individual Feature Clips (Overview, Live Lyrics &amp; Full Walkthrough)</strong></summary>
+
+1. **Overview (`nexora_demo.mp4`)**  
+   <!-- Paste GitHub asset URL for nexora_demo.mp4 here -->
+
+2. **Live Lyrics (`nexora_lyrics.mp4`)**  
+   <!-- Paste GitHub asset URL for nexora_lyrics.mp4 here -->
+
+3. **Full Features (`nexora_features.mp4`)**  
+   <!-- Paste GitHub asset URL for nexora_features.mp4 here -->
+
+</details>
+
 ---
 
 ## Key Features
